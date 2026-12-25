@@ -1,0 +1,86 @@
+import importlib
+import os
+
+import pytest
+from fastapi.testclient import TestClient
+
+from mirror.audio import BadAudio, check_voice, check_turn
+from mirror.mock import tone_wav, MockSarvam
+from mirror import debate as D
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    monkeypatch.setenv("MIRROR_DATA", str(tmp_path))
+    monkeypatch.setenv("MIRROR_MOCK", "1")
+    import mirror.server as S
+    S = importlib.reload(S)
+    mock = MockSarvam(); S.set_api(mock)
+    return TestClient(S.app), mock, S
+
+
+def voice(c, secs=10.0, consent="true"):
+    return c.post("/api/voice", files={"file": ("v.wav", tone_wav(secs), "audio/wav")},
+                  data={"consent": consent, "language": "hinglish"})
+
+
+def test_voice_rules():
+    check_voice(tone_wav(10))
+    with pytest.raises(BadAudio, match="Too long"): check_voice(tone_wav(16))
+    with pytest.raises(BadAudio, match="Too short"): check_voice(tone_wav(3))
+    with pytest.raises(BadAudio, match="Not a WAV"): check_voice(b"ID3 not a wav at all")
+    with pytest.raises(BadAudio, match="Too big"): check_voice(b"0" * (2 * 1024 * 1024 + 1))
+    with pytest.raises(BadAudio, match="under 30"): check_turn(tone_wav(31))
+
+
+def test_consent_required_and_no_call_without_it(client):
+    c, mock, _ = client
+    r = voice(c, consent="false")
+    assert r.status_code == 400 and "own voice" in r.json()["detail"]
+    assert mock.calls == []
+    r = voice(c, secs=20)
+    assert r.status_code == 400 and "Too long" in r.json()["detail"] and mock.calls == []
+
+
+def test_full_debate_in_mock(client):
+    c, mock, _ = client
+    v = voice(c).json(); assert v["is_mock"]
+    d = c.post("/api/debates", json=dict(voice_id=v["id"], topic="क्या homework बंद होना चाहिए?", rounds=3)).json()
+    assert d["status"] == "live" and d["is_mock"]
+    for i in range(3):
+        d = c.post(f"/api/debates/{d['id']}/turn", files={"file": ("t.wav", tone_wav(2), "audio/wav")}).json()
+        assert d["round"] == i + 1 and d["turns"][-1]["who"] == "opponent" and d["turns"][-1]["audio"]
+    assert d["status"] == "done" and len(d["turns"]) == 6
+    assert c.get(d["turns"][-1]["audio"]).headers["content-type"] == "audio/wav"
+    r = c.post(f"/api/debates/{d['id']}/turn", files={"file": ("t.wav", tone_wav(2), "audio/wav")})
+    assert r.status_code == 400
+    d = c.post(f"/api/debates/{d['id']}/coach").json()
+    assert d["coach"]["judged_by"] == "MOCK" and set(d["coach"]["scores"]) == set(D.COACH_KEYS)
+    assert d["spent_inr"] == 0                     # mock calls are never counted as spending
+
+
+def test_delete_voice_blocks_new_debates(client):
+    c, mock, _ = client
+    v = voice(c).json()
+    assert c.delete(f"/api/voice/{v['id']}").json()["deleted"]
+    assert "delete" in mock.calls and not mock.voices
+    r = c.post("/api/debates", json=dict(voice_id=v["id"], topic="anything goes"))
+    assert r.status_code == 400
+
+
+def test_spending_cap_blocks_real_calls(client, monkeypatch):
+    c, mock, S = client
+    v = voice(c).json()
+    d = c.post("/api/debates", json=dict(voice_id=v["id"], topic="cap test topic")).json()
+    mock.is_mock = False                            # pretend real, so the guard applies
+    S.st.log_call(d["id"], "clone", 1, D.DEBATE_CAP_INR, False)
+    n = len(mock.calls)
+    r = c.post(f"/api/debates/{d['id']}/text-turn", json=dict(text="मेरा पहला point"))
+    assert r.status_code == 403 and "cap" in r.json()["detail"] and len(mock.calls) == n
+
+
+def test_trim_and_coach_parse():
+    long = "यह पहला वाक्य है। " * 60
+    t = D.trim(long); assert len(t) <= D.REPLY_CHARS and t.endswith("।")
+    j = D.parse_coach('noise {"scores":{"clarity":12,"evidence":"7","rebuttal":3,"logic":-1},"winner":"x","moments":[{"turn":1,"quote":"q"}],"practise":["a","b","c","d"]} tail')
+    assert j["scores"] == dict(clarity=10, evidence=7, rebuttal=3, logic=0) and j["winner"] == "draw" and len(j["practise"]) == 3
