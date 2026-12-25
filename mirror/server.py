@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from . import debate as D
-from .audio import BadAudio, check_turn, check_voice, wav_info
+from .audio import BadAudio, check_turn, check_voice, split_wav, wav_info
 from .store import Store
 
 
@@ -143,9 +143,13 @@ def state(did):
     d = need(st.debate(did), "debate")
     turns = st.turns(did)
     user_turns = sum(t["who"] == "user" for t in turns)
+    spoken = [t for t in turns if t["who"] == "user" and t["seconds"]]
+    secs = sum(t["seconds"] for t in spoken)
+    wpm = round(sum(len(t["text"].split()) for t in spoken) / secs * 60) if secs >= 5 else None
     return dict(id=did, topic=d["topic"], side=d["side"], language=d["language"], rounds=d["rounds"],
                 difficulty=d["difficulty"], status=d["status"], is_mock=bool(d["is_mock"]),
                 round=user_turns, coach=d["coach"], spent_inr=round(st.spent(did), 2),
+                pace_wpm=wpm,              # measured: your words / your recorded seconds
                 turns=[dict(id=t["id"], n=t["n"], who=t["who"], text=t["text"], seconds=t["seconds"],
                             audio=f"/api/debates/{did}/audio/{t['id']}.wav" if t["audio_file"] else None)
                        for t in turns])
@@ -201,7 +205,8 @@ async def voice_turn(did: str, file: UploadFile = File(...)):
     except BadAudio as e:
         raise HTTPException(400, str(e))
     guard(did, info["seconds"] / 60 * D.INR_PER_STT_MIN + D.REPLY_CHARS / 1000 * D.INR_PER_1000_CLONE_CHARS)
-    text = errors(lambda: api().transcribe(data, D.LANGS[d["language"]])).strip()
+    lang = D.LANGS[d["language"]]
+    text = " ".join(errors(lambda: api().transcribe(piece, lang)).strip() for piece in split_wav(data)).strip()
     st.log_call(did, "stt", info["seconds"], info["seconds"] / 60 * D.INR_PER_STT_MIN, api().is_mock)
     if not text: raise HTTPException(400, "We could not hear any words. Try again, closer to the mic.")
     return after_user_turn(did, d, text, info["seconds"])
@@ -249,3 +254,15 @@ def audio(did: str, tid: int):
     t = next((x for x in st.turns(did) if x["id"] == tid and x["audio_file"]), None)
     if not t or not Path(t["audio_file"]).exists(): raise HTTPException(404, "no audio")
     return FileResponse(t["audio_file"], media_type="audio/wav")
+
+
+# ------------------------------------------------------------------ the built UI
+WEB = Path(__file__).resolve().parent.parent / "web" / "dist"
+if WEB.exists():
+    from fastapi.staticfiles import StaticFiles
+    app.mount("/assets", StaticFiles(directory=WEB / "assets"), name="assets")
+
+    @app.get("/{path:path}")
+    def spa(path: str):
+        f = WEB / path
+        return FileResponse(f if path and f.is_file() and WEB in f.resolve().parents else WEB / "index.html")

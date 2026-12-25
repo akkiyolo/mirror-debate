@@ -30,7 +30,13 @@ def test_voice_rules():
     with pytest.raises(BadAudio, match="Too short"): check_voice(tone_wav(3))
     with pytest.raises(BadAudio, match="Not a WAV"): check_voice(b"ID3 not a wav at all")
     with pytest.raises(BadAudio, match="Too big"): check_voice(b"0" * (2 * 1024 * 1024 + 1))
-    with pytest.raises(BadAudio, match="under 30"): check_turn(tone_wav(31))
+    with pytest.raises(BadAudio, match="under 60"): check_turn(tone_wav(61))
+
+
+def test_long_turn_is_split_for_saaras():
+    from mirror.audio import split_wav, wav_info
+    parts = split_wav(tone_wav(45))
+    assert [round(wav_info(p)["seconds"]) for p in parts] == [29, 16]
 
 
 def test_consent_required_and_no_call_without_it(client):
@@ -57,6 +63,7 @@ def test_full_debate_in_mock(client):
     d = c.post(f"/api/debates/{d['id']}/coach").json()
     assert d["coach"]["judged_by"] == "MOCK" and set(d["coach"]["scores"]) == set(D.COACH_KEYS)
     assert d["spent_inr"] == 0                     # mock calls are never counted as spending
+    assert d["pace_wpm"] is not None               # 3 turns x 2 s of audio
 
 
 def test_delete_voice_blocks_new_debates(client):
