@@ -1,0 +1,293 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Home &amp; History — Mirror Debate</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'saffron-amber': '#FFB347',
+        'on-saffron-amber': '#2A1800',
+        'electric-cyan': '#5CE1E6',
+        'on-electric-cyan': '#002021',
+        'stage-dark': '#0E0B12',
+        'on-stage-dark': '#F5F0E8',
+        'stage-text': '#F5F0E8',
+        'user-container': '#2A1800',
+        'on-user-container': '#FFDDB6',
+        'user-border': '#845400',
+        'mirror-container': '#002021',
+        'on-mirror-container': '#BAFDFF',
+        'mirror-border': '#00696C',
+        'surface': '#0E0B12',
+        'surface-container-low': '#17131D',
+        'surface-container': '#1E1A22',
+        'surface-container-high': '#29242E',
+        'on-surface': '#F5F0E8',
+        'on-surface-variant': '#CAC6BE',
+        'outline': '#4A454E',
+        'outline-variant': '#332F37',
+        'success': '#45DFA4',
+        'on-success': '#002114',
+        'success-container': '#003825',
+        'on-success-container': '#BEFFDC',
+        'error': '#FF8887',
+        'on-error': '#410006',
+        'error-container': '#670211',
+        'on-error-container': '#FFDAD8',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Anton"', 'sans-serif'],
+        'headline': ['"Anton"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'hindi': ['"Mukta"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-xl': ['64px', { lineHeight: '68px', letterSpacing: '0.5px', fontWeight: '400' }],
+        'display-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'display-lg': ['48px', { lineHeight: '52px', letterSpacing: '0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['30px', { lineHeight: '34px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'headline-lg': ['36px', { lineHeight: '40px', letterSpacing: '0.4px', fontWeight: '400' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '30px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'headline-md': ['28px', { lineHeight: '32px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'hindi-lg': ['20px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'hindi-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'hindi-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-xl': ['44px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'mono-xl-mobile': ['30px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'mono-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .stage-vignette {
+      background: radial-gradient(ellipse 70% 50% at 50% 15%, rgba(255, 179, 71, 0.06) 0%, rgba(92, 225, 230, 0.04) 45%, rgba(14, 11, 18, 0) 75%);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[1024px] relative overflow-x-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <!-- Subtle Spotlight Vignette & Film Grain -->
+  <div class="pointer-events-none fixed inset-0 stage-vignette z-0" aria-hidden="true"></div>
+  <svg class="pointer-events-none fixed inset-0 w-full h-full opacity-[0.03] z-0" aria-hidden="true">
+    <filter id="stage-grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch"></feTurbulence>
+    </filter>
+    <rect width="100%" height="100%" filter="url(#stage-grain)"></rect>
+  </svg>
+
+  <div class="relative z-10 min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- App Shell Header -->
+    <header class="border-b border-outline-variant bg-surface-container-low">
+      <div class="max-w-[1360px] mx-auto px-gutter-md md:px-page-margin h-16 flex items-center justify-between gap-gutter-md">
+        <a href="../home-history/HomeHistory.html" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-amber rounded-sm">
+          <span class="w-8 h-8 rounded-sm bg-surface-container-high border border-outline flex items-center justify-center overflow-hidden" aria-hidden="true">
+            <span class="w-1/2 h-full bg-saffron-amber"></span>
+            <span class="w-1/2 h-full bg-electric-cyan"></span>
+          </span>
+          <span data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface tracking-wide uppercase">Mirror Debate</span>
+        </a>
+        <nav aria-label="Primary" class="hidden md:flex items-center gap-gutter-sm">
+          <a href="../home-history/HomeHistory.html" aria-current="page" class="px-4 py-2 rounded-full bg-surface-container-high text-saffron-amber border border-user-border font-label text-label-md">Home</a>
+          <a href="../create-your-mirror/CreateYourMirror.html" class="px-4 py-2 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Voice Setup</a>
+          <a href="../pick-the-fight/PickTheFight.html" class="px-4 py-2 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Pick the Fight</a>
+          <a href="../coachs-corner/CoachsCorner.html" class="px-4 py-2 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Coach&#39;s Corner</a>
+        </nav>
+        <a href="../pick-the-fight/PickTheFight.html" class="inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-lg bg-saffron-amber text-on-saffron-amber font-label text-label-md hover:opacity-90">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+          <span data-design-text-token="label-md">New debate</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-[1120px] w-full mx-auto px-gutter-md md:px-page-margin py-gutter-xl md:py-section flex flex-col gap-gutter-xl">
+      <!-- Page Title -->
+      <section class="flex flex-col gap-gutter-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-saffron-amber uppercase tracking-wider">You vs You · Practice Hub</span>
+        <h1 data-design-text-token="display-lg" class="font-headline text-display-lg-mobile md:text-display-lg text-on-surface uppercase">Your Mirror &amp; Past Debates</h1>
+      </section>
+
+      <!-- Your Mirror Voice Status Card -->
+      <section data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-lg bg-surface-container border border-mirror-border p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg">
+        <div class="flex items-center gap-gutter-md">
+          <div class="w-16 h-16 rounded-full bg-mirror-container border-2 border-electric-cyan flex items-center justify-center shrink-0" aria-hidden="true">
+            <span class="material-symbols-outlined text-display-lg-mobile text-electric-cyan">graphic_eq</span>
+          </div>
+          <div class="flex flex-col gap-1">
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Your Mirror Voice</h2>
+              <span class="px-3 py-0.5 rounded-full bg-success-container text-on-success-container border border-success font-label text-label-sm">Cloned &amp; Ready</span>
+            </div>
+            <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">Sample: aarav_voice_sample.wav · 14.2 s · Hindi/English/Hinglish</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <a href="../create-your-mirror/CreateYourMirror.html" class="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-2.5 rounded-lg bg-surface-container-high text-on-surface border border-outline font-label text-label-md hover:border-saffron-amber transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">mic</span>
+            <span data-design-text-token="label-md">Re-record</span>
+          </a>
+          <button type="button" class="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-2.5 rounded-lg bg-error-container text-on-error-container border border-error font-label text-label-md hover:opacity-90 transition-opacity duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">delete</span>
+            <span data-design-text-token="label-md">Delete</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Past Debates List -->
+      <section class="flex flex-col gap-gutter-md" aria-labelledby="history-heading">
+        <div class="flex items-center justify-between gap-gutter-md">
+          <h2 id="history-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface uppercase">Past debates (Placeholder Data)</h2>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">4 sessions</span>
+        </div>
+
+        <div class="flex flex-col gap-gutter-md">
+          <!-- Past Debate 1 -->
+          <article class="rounded-lg bg-surface-container border border-outline-variant p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-md hover:border-saffron-amber transition-colors duration-state-change">
+            <div class="flex flex-col gap-1">
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <span class="px-2.5 py-0.5 rounded-full bg-user-container text-on-user-container font-label text-label-sm">Hinglish · 5 rounds</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">24 Dec 2026</span>
+              </div>
+              <h3 data-design-text-token="hindi-lg" class="font-hindi text-hindi-lg text-on-surface">क्या स्कूल यूनिफॉर्म ज़रूरी है?</h3>
+            </div>
+            <div class="flex flex-wrap items-center gap-gutter-lg">
+              <div class="flex items-center gap-gutter-md">
+                <span class="px-3 py-1 rounded-full bg-success-container text-on-success-container border border-success font-label text-label-md">Won · 3–2</span>
+                <span data-design-text-token="mono-lg" class="font-mono text-mono-lg text-saffron-amber tabular-nums">7.8</span>
+              </div>
+              <a href="../coachs-corner/CoachsCorner.html" class="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-lg bg-surface-container-high text-on-surface border border-outline font-label text-label-md hover:border-saffron-amber">
+                <span data-design-text-token="label-md">View report</span>
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+              </a>
+            </div>
+          </article>
+
+          <!-- Past Debate 2 -->
+          <article class="rounded-lg bg-surface-container border border-outline-variant p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-md hover:border-saffron-amber transition-colors duration-state-change">
+            <div class="flex flex-col gap-1">
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <span class="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-sm">English · 3 rounds</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">21 Dec 2026</span>
+              </div>
+              <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Work from home vs office</h3>
+            </div>
+            <div class="flex flex-wrap items-center gap-gutter-lg">
+              <div class="flex items-center gap-gutter-md">
+                <span class="px-3 py-1 rounded-full bg-mirror-container text-on-mirror-container border border-mirror-border font-label text-label-md">Mirror Won · 2–1</span>
+                <span data-design-text-token="mono-lg" class="font-mono text-mono-lg text-electric-cyan tabular-nums">6.9</span>
+              </div>
+              <a href="../coachs-corner/CoachsCorner.html" class="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-lg bg-surface-container-high text-on-surface border border-outline font-label text-label-md hover:border-saffron-amber">
+                <span data-design-text-token="label-md">View report</span>
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+              </a>
+            </div>
+          </article>
+
+          <!-- Past Debate 3 -->
+          <article class="rounded-lg bg-surface-container border border-outline-variant p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-md hover:border-saffron-amber transition-colors duration-state-change">
+            <div class="flex flex-col gap-1">
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <span class="px-2.5 py-0.5 rounded-full bg-user-container text-on-user-container font-label text-label-sm">Hindi · 5 rounds</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">18 Dec 2026</span>
+              </div>
+              <h3 data-design-text-token="hindi-lg" class="font-hindi text-hindi-lg text-on-surface">क्या AI से रोज़गार कम होंगे?</h3>
+            </div>
+            <div class="flex flex-wrap items-center gap-gutter-lg">
+              <div class="flex items-center gap-gutter-md">
+                <span class="px-3 py-1 rounded-full bg-surface-container-high text-on-surface border border-outline font-label text-label-md">Draw · 2–2</span>
+                <span data-design-text-token="mono-lg" class="font-mono text-mono-lg text-on-surface tabular-nums">7.4</span>
+              </div>
+              <a href="../coachs-corner/CoachsCorner.html" class="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-lg bg-surface-container-high text-on-surface border border-outline font-label text-label-md hover:border-saffron-amber">
+                <span data-design-text-token="label-md">View report</span>
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+              </a>
+            </div>
+          </article>
+
+          <!-- Past Debate 4 -->
+          <article class="rounded-lg bg-surface-container border border-outline-variant p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-md hover:border-saffron-amber transition-colors duration-state-change">
+            <div class="flex flex-col gap-1">
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <span class="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-sm">English · 3 rounds</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">14 Dec 2026</span>
+              </div>
+              <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Should homework be banned?</h3>
+            </div>
+            <div class="flex flex-wrap items-center gap-gutter-lg">
+              <div class="flex items-center gap-gutter-md">
+                <span class="px-3 py-1 rounded-full bg-success-container text-on-success-container border border-success font-label text-label-md">Won · 3–0</span>
+                <span data-design-text-token="mono-lg" class="font-mono text-mono-lg text-saffron-amber tabular-nums">8.5</span>
+              </div>
+              <a href="../coachs-corner/CoachsCorner.html" class="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-lg bg-surface-container-high text-on-surface border border-outline font-label text-label-md hover:border-saffron-amber">
+                <span data-design-text-token="label-md">View report</span>
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+              </a>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

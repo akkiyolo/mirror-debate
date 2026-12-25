@@ -1,0 +1,421 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Stage — Mirror Debate</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'saffron-amber': '#FFB347',
+        'on-saffron-amber': '#2A1800',
+        'electric-cyan': '#5CE1E6',
+        'on-electric-cyan': '#002021',
+        'stage-dark': '#0E0B12',
+        'on-stage-dark': '#F5F0E8',
+        'stage-text': '#F5F0E8',
+        'user-container': '#2A1800',
+        'on-user-container': '#FFDDB6',
+        'user-border': '#845400',
+        'mirror-container': '#002021',
+        'on-mirror-container': '#BAFDFF',
+        'mirror-border': '#00696C',
+        'surface': '#0E0B12',
+        'surface-container-low': '#17131D',
+        'surface-container': '#1E1A22',
+        'surface-container-high': '#29242E',
+        'on-surface': '#F5F0E8',
+        'on-surface-variant': '#CAC6BE',
+        'outline': '#4A454E',
+        'outline-variant': '#332F37',
+        'success': '#45DFA4',
+        'on-success': '#002114',
+        'success-container': '#003825',
+        'on-success-container': '#BEFFDC',
+        'error': '#FF8887',
+        'on-error': '#410006',
+        'error-container': '#670211',
+        'on-error-container': '#FFDAD8',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Anton"', 'sans-serif'],
+        'headline': ['"Anton"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'hindi': ['"Mukta"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-xl': ['64px', { lineHeight: '68px', letterSpacing: '0.5px', fontWeight: '400' }],
+        'display-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'display-lg': ['48px', { lineHeight: '52px', letterSpacing: '0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['30px', { lineHeight: '34px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'headline-lg': ['36px', { lineHeight: '40px', letterSpacing: '0.4px', fontWeight: '400' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '30px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'headline-md': ['28px', { lineHeight: '32px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'hindi-lg': ['20px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'hindi-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'hindi-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-xl': ['44px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'mono-xl-mobile': ['30px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'mono-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .stage-arena-bg {
+      background:
+        radial-gradient(circle at 22% 45%, rgba(255, 179, 71, 0.11) 0%, rgba(14, 11, 18, 0) 48%),
+        radial-gradient(circle at 78% 45%, rgba(92, 225, 230, 0.11) 0%, rgba(14, 11, 18, 0) 48%);
+    }
+    .mirror-line-glow {
+      box-shadow: 0 0 18px rgba(245, 240, 232, 0.45), 0 0 36px rgba(92, 225, 230, 0.25);
+    }
+    @keyframes barPulse {
+      0%, 100% { transform: scaleY(0.3); }
+      50% { transform: scaleY(1); }
+    }
+    .wave-active {
+      transform-origin: center;
+      animation: barPulse 0.85s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[1024px] relative overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <!-- Dramatic Arena Spotlight Vignette & Film Grain -->
+  <div class="pointer-events-none fixed inset-0 stage-arena-bg z-0" aria-hidden="true"></div>
+  <svg class="pointer-events-none fixed inset-0 w-full h-full opacity-[0.03] z-0" aria-hidden="true">
+    <filter id="stage-grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch"></feTurbulence>
+    </filter>
+    <rect width="100%" height="100%" filter="url(#stage-grain)"></rect>
+  </svg>
+
+  <div class="relative z-10 min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Broadcast Top Bar -->
+    <header class="border-b border-outline-variant bg-surface-container-low">
+      <div class="max-w-[1440px] mx-auto px-gutter-md md:px-page-margin py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+        <!-- Brand & Live Badge -->
+        <div class="flex items-center gap-gutter-md">
+          <a href="../home-history/HomeHistory.html" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-amber rounded-sm">
+            <span class="w-7 h-7 rounded-sm bg-surface-container-high border border-outline flex items-center justify-center overflow-hidden" aria-hidden="true">
+              <span class="w-1/2 h-full bg-saffron-amber"></span>
+              <span class="w-1/2 h-full bg-electric-cyan"></span>
+            </span>
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface uppercase tracking-wide hidden sm:inline">Mirror Debate</span>
+          </a>
+          <span class="px-3 py-1 rounded-full bg-surface-container-high border border-outline font-mono text-mono-sm text-on-surface tabular-nums">Round 2 of 5</span>
+        </div>
+
+        <!-- Topic Motion -->
+        <div class="flex flex-col items-center text-center order-3 md:order-2 w-full md:w-auto">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase tracking-widest">Live Motion · Hinglish</span>
+          <h1 data-design-text-token="hindi-lg" class="font-hindi text-hindi-lg text-on-surface">क्या स्कूल यूनिफॉर्म ज़रूरी है?</h1>
+        </div>
+
+        <!-- Monospace Countdown Timer -->
+        <div class="flex items-center gap-gutter-sm order-2 md:order-3">
+          <div class="px-4 py-1.5 rounded-lg bg-surface-container border border-outline-variant flex items-center gap-gutter-sm">
+            <span class="w-2.5 h-2.5 rounded-full bg-saffron-amber" id="timer-dot" aria-hidden="true"></span>
+            <span id="countdown-timer" data-design-text-token="mono-xl" class="font-mono text-mono-xl-mobile md:text-mono-xl text-on-surface tabular-nums">00:42</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Split Mirror Stage -->
+    <!-- On mobile (380px): Top = Mirror You (order-1), Middle = Transcript (order-2), Bottom = You (order-3) -->
+    <!-- On desktop (1440px): Left = You (col-span-4), Center = Mirror Line + Transcript (col-span-4), Right = Mirror You (col-span-4) -->
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-gutter-md md:px-page-margin py-gutter-lg grid grid-cols-1 md:grid-cols-12 gap-gutter-lg items-stretch relative">
+
+      <!-- LEFT HALF (Desktop) / BOTTOM (Mobile): YOU (Warm Saffron-Amber) -->
+      <section aria-label="Your Side" class="order-3 md:order-1 md:col-span-4 rounded-lg bg-surface-container-low border border-user-border p-gutter-lg flex flex-col justify-between gap-gutter-lg relative">
+        <!-- Speaker Header -->
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <!-- User Silhouette Avatar -->
+            <div class="w-12 h-12 rounded-full bg-user-container border-2 border-saffron-amber flex items-center justify-center" aria-hidden="true">
+              <svg viewBox="0 0 40 40" class="w-8 h-8 fill-saffron-amber">
+                <circle cx="20" cy="14" r="7"></circle>
+                <path d="M7 35c0-6.6 5.8-11 13-11s13 4.4 13 11H7z"></path>
+              </svg>
+            </div>
+            <div class="flex flex-col">
+              <span data-design-text-token="headline-md" class="font-headline text-headline-md text-saffron-amber uppercase tracking-wide">YOU</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Aarav · Live Mic</span>
+            </div>
+          </div>
+          <span class="px-4 py-1.5 rounded-full bg-saffron-amber text-on-saffron-amber font-headline text-title-md uppercase tracking-wider">FOR</span>
+        </div>
+
+        <!-- Live Waveform Facing Center Mirror Line -->
+        <div class="flex flex-col items-center gap-gutter-md my-auto py-gutter-md">
+          <div class="w-full h-24 px-gutter-md rounded-lg bg-surface-container border border-outline-variant flex items-center justify-end gap-1.5 overflow-hidden" aria-label="Your live audio waveform">
+            <span class="w-1.5 h-5 rounded-full bg-saffron-amber wave-active" style="animation-delay:0.05s"></span>
+            <span class="w-1.5 h-9 rounded-full bg-saffron-amber wave-active" style="animation-delay:0.15s"></span>
+            <span class="w-1.5 h-14 rounded-full bg-saffron-amber wave-active" style="animation-delay:0.25s"></span>
+            <span class="w-1.5 h-8 rounded-full bg-saffron-amber wave-active" style="animation-delay:0.35s"></span>
+            <span class="w-1.5 h-16 rounded-full bg-saffron-amber wave-active" style="animation-delay:0.45s"></span>
+            <span class="w-1.5 h-12 rounded-full bg-saffron-amber wave-active" style="animation-delay:0.1s"></span>
+            <span class="w-1.5 h-6 rounded-full bg-saffron-amber wave-active" style="animation-delay:0.2s"></span>
+            <span class="w-1.5 h-14 rounded-full bg-saffron-amber wave-active" style="animation-delay:0.3s"></span>
+            <span class="w-1.5 h-18 rounded-full bg-saffron-amber wave-active" style="animation-delay:0.4s"></span>
+            <span class="w-1.5 h-10 rounded-full bg-saffron-amber wave-active" style="animation-delay:0.5s"></span>
+            <span class="w-1.5 h-14 rounded-full bg-saffron-amber wave-active" style="animation-delay:0.22s"></span>
+            <span class="w-1.5 h-8 rounded-full bg-saffron-amber wave-active" style="animation-delay:0.32s"></span>
+            <span class="w-1.5 h-12 rounded-full bg-saffron-amber wave-active" style="animation-delay:0.42s"></span>
+            <span class="w-1.5 h-6 rounded-full bg-saffron-amber wave-active" style="animation-delay:0.12s"></span>
+          </div>
+
+          <!-- Huge Circular Mic Button -->
+          <button id="mic-btn" type="button" onclick="toggleMicState()" aria-label="Hold to speak or tap to start" class="w-28 h-28 rounded-full bg-saffron-amber text-on-saffron-amber flex flex-col items-center justify-center gap-1 shadow-lg hover:opacity-95 active:scale-95 transition-transform duration-state-change focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-saffron-amber focus-visible:ring-offset-4 focus-visible:ring-offset-surface">
+            <span id="mic-icon" class="material-symbols-outlined text-display-lg-mobile" aria-hidden="true">mic</span>
+            <span id="mic-label" data-design-text-token="label-sm" class="font-label text-label-sm uppercase">Listening</span>
+          </button>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Hold to speak · Tap to toggle</span>
+        </div>
+
+        <!-- Bottom Turn Indicator -->
+        <div class="flex items-center justify-between pt-gutter-sm border-t border-outline-variant">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-saffron-amber">Your turn · Rebuttal</span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">142 WPM</span>
+        </div>
+      </section>
+
+      <!-- CENTER: VERTICAL GLOWING MIRROR LINE + SCROLLING TRANSCRIPT -->
+      <section aria-label="Live Debate Transcript" class="order-2 md:order-2 md:col-span-4 flex flex-col justify-between gap-gutter-md relative">
+        <!-- Vertical Glowing Mirror Line (Desktop) -->
+        <div class="hidden md:block pointer-events-none absolute left-1/2 -translate-x-1/2 -top-4 -bottom-4 w-px bg-on-surface mirror-line-glow z-0" aria-hidden="true"></div>
+
+        <!-- State Indicator Pill -->
+        <div class="relative z-10 flex items-center justify-center gap-gutter-sm">
+          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-surface-container-high border border-outline">
+            <span id="stage-state-dot" class="w-2 h-2 rounded-full bg-saffron-amber" aria-hidden="true"></span>
+            <span id="stage-state-text" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface">listening…</span>
+          </div>
+          <!-- Quick State Preview Toggle -->
+          <button type="button" onclick="cycleStageState()" class="px-3 py-1.5 rounded-full bg-surface-container border border-outline-variant font-label text-label-sm text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+            Switch turn
+          </button>
+        </div>
+
+        <!-- Alternating Transcript Bubbles -->
+        <div class="relative z-10 flex-1 rounded-lg bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col gap-gutter-md overflow-y-auto max-h-[460px]">
+          <!-- You (Left Amber) -->
+          <div class="self-start max-w-[88%] rounded-lg bg-user-container border border-user-border p-gutter-md flex flex-col gap-1">
+            <div class="flex items-center justify-between gap-gutter-md">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-saffron-amber uppercase">You · Round 1</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-user-container opacity-75 tabular-nums">00:12</span>
+            </div>
+            <p data-design-text-token="hindi-md" class="font-hindi text-hindi-md text-on-user-container">
+              स्कूल यूनिफॉर्म से हर छात्र बराबर दिखता है, जिससे आर्थिक भेदभाव कम होता है।
+            </p>
+          </div>
+
+          <!-- Mirror You (Right Cyan) -->
+          <div class="self-end max-w-[88%] rounded-lg bg-mirror-container border border-mirror-border p-gutter-md flex flex-col gap-1 text-right">
+            <div class="flex items-center justify-between gap-gutter-md">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-mirror-container opacity-75 tabular-nums">00:34</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-electric-cyan uppercase">Mirror You · Round 1</span>
+            </div>
+            <p data-design-text-token="hindi-md" class="font-hindi text-hindi-md text-on-mirror-container">
+              Par equality sirf kapdon se nahi aati—bacchon ki creativity aur comfort bhi matter karta hai, especially garmiyon mein.
+            </p>
+          </div>
+
+          <!-- You (Left Amber - Active) -->
+          <div class="self-start max-w-[88%] rounded-lg bg-user-container border-2 border-saffron-amber p-gutter-md flex flex-col gap-1">
+            <div class="flex items-center justify-between gap-gutter-md">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-saffron-amber uppercase">You · Round 2 (Live)</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-user-container opacity-75 tabular-nums">00:42</span>
+            </div>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-user-container">
+              Weather-friendly cotton uniforms solve comfort without bringing peer pressure about branded clothes into classrooms…
+            </p>
+          </div>
+        </div>
+
+        <!-- Stage Transport Controls -->
+        <div class="relative z-10 flex items-center justify-center gap-gutter-sm pt-gutter-xs">
+          <button type="button" class="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-full bg-surface-container-high text-on-surface border border-outline font-label text-label-md hover:border-saffron-amber transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">pause</span>
+            <span data-design-text-token="label-md">Pause</span>
+          </button>
+          <button type="button" onclick="cycleStageState()" class="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-full bg-surface-container-high text-on-surface border border-outline font-label text-label-md hover:border-electric-cyan transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">skip_next</span>
+            <span data-design-text-token="label-md">Skip turn</span>
+          </button>
+          <a href="../coachs-corner/CoachsCorner.html" class="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-full bg-error-container text-on-error-container border border-error font-label text-label-md hover:opacity-90 transition-opacity duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">stop_circle</span>
+            <span data-design-text-token="label-md">End debate</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- RIGHT HALF (Desktop) / TOP (Mobile): MIRROR YOU (Cool Electric Cyan) -->
+      <section aria-label="Mirror You Side" class="order-1 md:order-3 md:col-span-4 rounded-lg bg-surface-container-low border border-mirror-border p-gutter-lg flex flex-col justify-between gap-gutter-lg relative">
+        <!-- Speaker Header (Mirrored Alignment) -->
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span class="px-4 py-1.5 rounded-full bg-electric-cyan text-on-electric-cyan font-headline text-title-md uppercase tracking-wider">AGAINST</span>
+          <div class="flex items-center gap-gutter-sm text-right">
+            <div class="flex flex-col">
+              <span data-design-text-token="headline-md" class="font-headline text-headline-md text-electric-cyan uppercase tracking-wide">MIRROR YOU</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">AI Opponent · Sharp</span>
+            </div>
+            <!-- Mirrored Cyan-Tinted Silhouette Avatar (horizontally flipped) -->
+            <div class="w-12 h-12 rounded-full bg-mirror-container border-2 border-electric-cyan flex items-center justify-center" aria-hidden="true">
+              <svg viewBox="0 0 40 40" class="w-8 h-8 fill-electric-cyan scale-x-[-1]">
+                <circle cx="20" cy="14" r="7"></circle>
+                <path d="M7 35c0-6.6 5.8-11 13-11s13 4.4 13 11H7z"></path>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mirrored Waveform Facing Center Line + Speaking in Your Voice Badge -->
+        <div class="flex flex-col items-center gap-gutter-md my-auto py-gutter-md">
+          <div id="mirror-waveform" class="w-full h-24 px-gutter-md rounded-lg bg-surface-container border border-outline-variant flex items-center justify-start gap-1.5 overflow-hidden" aria-label="Mirror You audio waveform">
+            <span class="w-1.5 h-3 rounded-full bg-electric-cyan opacity-40"></span>
+            <span class="w-1.5 h-5 rounded-full bg-electric-cyan opacity-40"></span>
+            <span class="w-1.5 h-4 rounded-full bg-electric-cyan opacity-40"></span>
+            <span class="w-1.5 h-7 rounded-full bg-electric-cyan opacity-40"></span>
+            <span class="w-1.5 h-4 rounded-full bg-electric-cyan opacity-40"></span>
+            <span class="w-1.5 h-6 rounded-full bg-electric-cyan opacity-40"></span>
+            <span class="w-1.5 h-3 rounded-full bg-electric-cyan opacity-40"></span>
+            <span class="w-1.5 h-5 rounded-full bg-electric-cyan opacity-40"></span>
+            <span class="w-1.5 h-4 rounded-full bg-electric-cyan opacity-40"></span>
+            <span class="w-1.5 h-7 rounded-full bg-electric-cyan opacity-40"></span>
+            <span class="w-1.5 h-4 rounded-full bg-electric-cyan opacity-40"></span>
+            <span class="w-1.5 h-5 rounded-full bg-electric-cyan opacity-40"></span>
+            <span class="w-1.5 h-3 rounded-full bg-electric-cyan opacity-40"></span>
+            <span class="w-1.5 h-4 rounded-full bg-electric-cyan opacity-40"></span>
+          </div>
+
+          <!-- Speaking in your voice badge -->
+          <div data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-mirror-container text-on-mirror-container border border-mirror-border font-label text-label-md">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">graphic_eq</span>
+            <span data-design-text-token="label-md">Speaking in your voice</span>
+          </div>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-center max-w-xs">
+            Cloned from your 14.2 s sample. Preparing counter-rebuttal.
+          </p>
+        </div>
+
+        <!-- Bottom Mirror Status -->
+        <div class="flex items-center justify-between pt-gutter-sm border-t border-outline-variant">
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">Voice match: 94%</span>
+          <span id="mirror-turn-label" data-design-text-token="label-md" class="font-label text-label-md text-electric-cyan">Standing by</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const states = ['listening…', 'thinking…', 'speaking…'];
+    let stateIdx = 0;
+
+    function cycleStageState() {
+      stateIdx = (stateIdx + 1) % states.length;
+      const current = states[stateIdx];
+      document.getElementById('stage-state-text').textContent = current;
+      const dot = document.getElementById('stage-state-dot');
+      const mirrorBars = document.querySelectorAll('#mirror-waveform span');
+      const mirrorLabel = document.getElementById('mirror-turn-label');
+
+      if (current === 'speaking…') {
+        dot.className = 'w-2 h-2 rounded-full bg-electric-cyan';
+        mirrorLabel.textContent = 'Speaking now';
+        mirrorBars.forEach((b, i) => {
+          b.classList.remove('opacity-40');
+          b.classList.add('wave-active');
+          b.style.height = (24 + (i % 5) * 10) + 'px';
+          b.style.animationDelay = (i % 6) * 0.09 + 's';
+        });
+      } else if (current === 'thinking…') {
+        dot.className = 'w-2 h-2 rounded-full bg-on-surface';
+        mirrorLabel.textContent = 'Formulating rebuttal…';
+        mirrorBars.forEach(b => {
+          b.classList.add('opacity-40');
+          b.classList.remove('wave-active');
+        });
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-saffron-amber';
+        mirrorLabel.textContent = 'Standing by';
+        mirrorBars.forEach(b => {
+          b.classList.add('opacity-40');
+          b.classList.remove('wave-active');
+        });
+      }
+    }
+
+    function toggleMicState() {
+      const label = document.getElementById('mic-label');
+      const icon = document.getElementById('mic-icon');
+      if (label.textContent === 'Listening') {
+        label.textContent = 'Muted';
+        icon.textContent = 'mic_off';
+      } else {
+        label.textContent = 'Listening';
+        icon.textContent = 'mic';
+      }
+    }
+  </script>
+
+
+</body></html>

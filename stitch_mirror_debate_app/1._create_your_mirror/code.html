@@ -1,0 +1,421 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Your Mirror — Mirror Debate</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'saffron-amber': '#FFB347',
+        'on-saffron-amber': '#2A1800',
+        'electric-cyan': '#5CE1E6',
+        'on-electric-cyan': '#002021',
+        'stage-dark': '#0E0B12',
+        'on-stage-dark': '#F5F0E8',
+        'stage-text': '#F5F0E8',
+        'user-container': '#2A1800',
+        'on-user-container': '#FFDDB6',
+        'user-border': '#845400',
+        'mirror-container': '#002021',
+        'on-mirror-container': '#BAFDFF',
+        'mirror-border': '#00696C',
+        'surface': '#0E0B12',
+        'surface-container-low': '#17131D',
+        'surface-container': '#1E1A22',
+        'surface-container-high': '#29242E',
+        'on-surface': '#F5F0E8',
+        'on-surface-variant': '#CAC6BE',
+        'outline': '#4A454E',
+        'outline-variant': '#332F37',
+        'success': '#45DFA4',
+        'on-success': '#002114',
+        'success-container': '#003825',
+        'on-success-container': '#BEFFDC',
+        'error': '#FF8887',
+        'on-error': '#410006',
+        'error-container': '#670211',
+        'on-error-container': '#FFDAD8',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Anton"', 'sans-serif'],
+        'headline': ['"Anton"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'hindi': ['"Mukta"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-xl': ['64px', { lineHeight: '68px', letterSpacing: '0.5px', fontWeight: '400' }],
+        'display-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'display-lg': ['48px', { lineHeight: '52px', letterSpacing: '0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['30px', { lineHeight: '34px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'headline-lg': ['36px', { lineHeight: '40px', letterSpacing: '0.4px', fontWeight: '400' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '30px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'headline-md': ['28px', { lineHeight: '32px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'hindi-lg': ['20px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'hindi-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'hindi-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-xl': ['44px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'mono-xl-mobile': ['30px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'mono-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .stage-vignette {
+      background: radial-gradient(ellipse 70% 55% at 50% 25%, rgba(255, 179, 71, 0.06) 0%, rgba(92, 225, 230, 0.04) 45%, rgba(14, 11, 18, 0) 75%);
+    }
+    @keyframes waveMorph {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+    .wave-bar-anim {
+      transform-origin: center;
+      animation: waveMorph 0.9s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[1024px] relative overflow-x-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <!-- Subtle Spotlight Vignette & Film Grain -->
+  <div class="pointer-events-none fixed inset-0 stage-vignette z-0" aria-hidden="true"></div>
+  <svg class="pointer-events-none fixed inset-0 w-full h-full opacity-[0.03] z-0" aria-hidden="true">
+    <filter id="stage-grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch"></feTurbulence>
+    </filter>
+    <rect width="100%" height="100%" filter="url(#stage-grain)"></rect>
+  </svg>
+
+  <div class="relative z-10 min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- App Shell Header -->
+    <header class="border-b border-outline-variant bg-surface-container-low">
+      <div class="max-w-[1360px] mx-auto px-gutter-md md:px-page-margin h-16 flex items-center justify-between gap-gutter-md">
+        <a href="../home-history/HomeHistory.html" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-amber rounded-sm">
+          <span class="w-8 h-8 rounded-sm bg-surface-container-high border border-outline flex items-center justify-center overflow-hidden" aria-hidden="true">
+            <span class="w-1/2 h-full bg-saffron-amber"></span>
+            <span class="w-1/2 h-full bg-electric-cyan"></span>
+          </span>
+          <span data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface tracking-wide uppercase">Mirror Debate</span>
+        </a>
+        <nav aria-label="Primary" class="hidden md:flex items-center gap-gutter-sm">
+          <a href="../home-history/HomeHistory.html" class="px-4 py-2 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Home</a>
+          <a href="../create-your-mirror/CreateYourMirror.html" aria-current="page" class="px-4 py-2 rounded-full bg-surface-container-high text-saffron-amber border border-user-border font-label text-label-md">Voice Setup</a>
+          <a href="../pick-the-fight/PickTheFight.html" class="px-4 py-2 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Pick the Fight</a>
+          <a href="../coachs-corner/CoachsCorner.html" class="px-4 py-2 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Coach&#39;s Corner</a>
+        </nav>
+        <div class="flex items-center gap-gutter-sm">
+          <span class="px-3 py-1 rounded-full bg-surface-container border border-outline-variant font-mono text-mono-sm text-on-surface-variant">STEP 1 / 2</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-[920px] w-full mx-auto px-gutter-md md:px-page-margin py-gutter-xl md:py-section flex flex-col gap-gutter-xl">
+      <!-- Hero Headline -->
+      <section class="flex flex-col gap-gutter-sm text-center md:text-left">
+        <div class="flex items-center justify-center md:justify-start gap-gutter-sm">
+          <span class="w-2.5 h-2.5 rounded-full bg-saffron-amber" aria-hidden="true"></span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-saffron-amber uppercase tracking-wider">Create Your Mirror</span>
+        </div>
+        <h1 data-design-text-token="display-xl" class="font-headline text-display-xl-mobile md:text-display-xl text-on-surface uppercase text-balance">Debate yourself.</h1>
+        <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-variant max-w-prose text-pretty mx-auto md:mx-0">
+          Upload 15 seconds of your voice. Your opponent will speak with it.
+        </p>
+      </section>
+
+      <!-- Voice Setup Card -->
+      <section class="rounded-lg bg-surface-container border border-outline-variant p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-lg">
+        <!-- State Switcher for Prototype Inspection -->
+        <div class="flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-md border-b border-outline-variant">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Sample state preview</span>
+          <div class="flex flex-wrap items-center gap-gutter-sm" role="group" aria-label="Upload state preview">
+            <button type="button" onclick="setUploadState(&#39;valid&#39;)" id="btn-state-valid" class="px-3.5 py-1.5 rounded-full bg-saffron-amber text-on-saffron-amber font-label text-label-sm transition-colors duration-state-change">Valid WAV (14.2 s)</button>
+            <button type="button" onclick="setUploadState(&#39;error&#39;)" id="btn-state-error" class="px-3.5 py-1.5 rounded-full bg-surface-container-high text-on-surface border border-outline font-label text-label-sm hover:border-error transition-colors duration-state-change">Too long (22 s)</button>
+            <button type="button" onclick="setUploadState(&#39;empty&#39;)" id="btn-state-empty" class="px-3.5 py-1.5 rounded-full bg-surface-container-high text-on-surface border border-outline font-label text-label-sm hover:border-saffron-amber transition-colors duration-state-change">Empty dropzone</button>
+          </div>
+        </div>
+
+        <!-- Drag & Drop Zone -->
+        <div id="dropzone" class="rounded-lg border-2 border-dashed border-outline bg-surface-container-low p-gutter-lg md:p-gutter-xl flex flex-col items-center text-center gap-gutter-md transition-colors duration-state-change hover:border-saffron-amber">
+          <div class="w-16 h-16 rounded-full bg-user-container border border-user-border flex items-center justify-center">
+            <span class="material-symbols-outlined text-display-lg-mobile text-saffron-amber" aria-hidden="true">upload_file</span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <p data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Drop your WAV file here, or browse</p>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Speak naturally in Hindi, English, or Hinglish in a quiet room.</p>
+          </div>
+
+          <!-- Rule Chips -->
+          <div class="flex flex-wrap items-center justify-center gap-gutter-sm pt-gutter-xs">
+            <span data-component-id="chip-input" data-component-type="chip" data-component-variant="input" class="inline-flex items-center px-3 py-1.5 rounded-full bg-surface-container text-on-surface-variant border border-outline-variant font-mono text-mono-sm">
+              <span data-design-text-token="mono-sm">WAV</span>
+            </span>
+            <span class="inline-flex items-center px-3 py-1.5 rounded-full bg-surface-container text-on-surface-variant border border-outline-variant font-mono text-mono-sm">
+              <span data-design-text-token="mono-sm">up to 15 s</span>
+            </span>
+            <span class="inline-flex items-center px-3 py-1.5 rounded-full bg-surface-container text-on-surface-variant border border-outline-variant font-mono text-mono-sm">
+              <span data-design-text-token="mono-sm">under 2 MB</span>
+            </span>
+            <span class="inline-flex items-center px-3 py-1.5 rounded-full bg-surface-container text-on-surface-variant border border-outline-variant font-mono text-mono-sm">
+              <span data-design-text-token="mono-sm">only you speaking</span>
+            </span>
+          </div>
+
+          <label class="mt-gutter-xs inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded-lg bg-surface-container-high text-on-surface border border-outline font-label text-label-lg cursor-pointer hover:border-saffron-amber transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">folder_open</span>
+            <span data-design-text-token="label-lg">Choose WAV file</span>
+            <input type="file" accept=".wav,audio/wav" class="sr-only" onchange="setUploadState(&#39;valid&#39;)">
+          </label>
+        </div>
+
+        <!-- Valid Waveform Preview -->
+        <div id="preview-valid" class="rounded-lg bg-surface-container-low border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md">
+              <button type="button" onclick="togglePreviewPlay()" id="play-preview-btn" aria-label="Play voice sample" class="w-12 h-12 rounded-full bg-saffron-amber text-on-saffron-amber flex items-center justify-center hover:opacity-90 transition-opacity duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-amber">
+                <span id="play-preview-icon" class="material-symbols-outlined text-title-lg" aria-hidden="true">play_arrow</span>
+              </button>
+              <div class="flex flex-col">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">aarav_voice_sample.wav</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">00:14.2 s · 1.38 MB · 44.1 kHz</span>
+              </div>
+            </div>
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-success-container text-on-success-container border border-success font-label text-label-md">
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">check_circle</span>
+              <span data-design-text-token="label-md">Ready to clone</span>
+            </div>
+          </div>
+
+          <!-- Waveform Bars -->
+          <div id="waveform-bars" class="h-16 px-gutter-md rounded-md bg-surface-container flex items-center justify-between gap-1 overflow-hidden" aria-label="Audio waveform preview">
+            <!-- 36 bars -->
+            <span class="w-1.5 h-4 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-7 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-11 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-6 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-12 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-9 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-5 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-10 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-12 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-7 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-4 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-8 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-11 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-6 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-9 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-12 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-7 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-5 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-10 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-12 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-8 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-4 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-9 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-11 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-6 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-10 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-12 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-7 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-5 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-9 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-11 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-6 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-8 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-5 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-7 rounded-full bg-saffron-amber"></span>
+            <span class="w-1.5 h-4 rounded-full bg-saffron-amber"></span>
+          </div>
+        </div>
+
+        <!-- Error Waveform Preview (Hidden by default) -->
+        <div id="preview-error" hidden class="rounded-lg bg-error-container border border-error p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md">
+              <div class="w-12 h-12 rounded-full bg-surface text-error flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">error</span>
+              </div>
+              <div class="flex flex-col">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-error-container">long_practice_clip.wav</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-error-container tabular-nums">00:22.0 s · 2.41 MB</span>
+              </div>
+            </div>
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface text-error font-label text-label-md">
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">cancel</span>
+              <span data-design-text-token="label-md">Too long: 22 s. Trim it to 15 s.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Consent & Primary CTA -->
+        <div class="flex flex-col gap-gutter-md pt-gutter-sm border-t border-outline-variant">
+          <label class="flex items-start gap-gutter-md cursor-pointer select-none">
+            <input id="consent-checkbox" type="checkbox" onchange="updateCreateBtn()" class="mt-0.5 w-5 h-5 rounded-sm bg-surface-container-low border-outline text-saffron-amber focus:ring-saffron-amber focus:ring-offset-surface">
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">
+              This is my own voice and I agree to it being cloned for this session.
+            </span>
+          </label>
+
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-xs">
+            <button type="button" class="font-label text-label-md text-on-surface-variant underline underline-offset-4 hover:text-error transition-colors duration-state-change">
+              Delete my voice anytime.
+            </button>
+
+            <button id="create-mirror-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" disabled onclick="startCloning()" class="inline-flex items-center justify-center gap-2 min-h-[52px] px-8 py-3 rounded-lg bg-saffron-amber text-on-saffron-amber font-label text-label-lg disabled:bg-surface-container-high disabled:text-on-surface-variant disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-state-change hover:opacity-90 active:scale-[0.98]">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">auto_awesome</span>
+              <span data-design-text-token="label-lg">Create my mirror</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Cloning Loading State (Hidden until clicked) -->
+        <div id="cloning-state" hidden class="rounded-lg bg-surface-container-low border border-mirror-border p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-electric-cyan animate-spin" aria-hidden="true">sync</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-electric-cyan">Cloning your voice…</span>
+            </div>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">Amber -&gt; Cyan</span>
+          </div>
+          <div class="h-12 px-gutter-md rounded-md bg-surface-container flex items-center justify-between gap-1">
+            <span class="w-1.5 h-6 rounded-full bg-saffron-amber wave-bar-anim"></span>
+            <span class="w-1.5 h-9 rounded-full bg-saffron-amber wave-bar-anim" style="animation-delay:0.1s"></span>
+            <span class="w-1.5 h-10 rounded-full bg-saffron-amber wave-bar-anim" style="animation-delay:0.2s"></span>
+            <span class="w-1.5 h-7 rounded-full bg-saffron-amber wave-bar-anim" style="animation-delay:0.3s"></span>
+            <span class="w-1.5 h-5 rounded-full bg-on-surface-variant wave-bar-anim" style="animation-delay:0.35s"></span>
+            <span class="w-1.5 h-8 rounded-full bg-on-surface-variant wave-bar-anim" style="animation-delay:0.4s"></span>
+            <span class="w-1.5 h-10 rounded-full bg-electric-cyan wave-bar-anim" style="animation-delay:0.45s"></span>
+            <span class="w-1.5 h-7 rounded-full bg-electric-cyan wave-bar-anim" style="animation-delay:0.5s"></span>
+            <span class="w-1.5 h-9 rounded-full bg-electric-cyan wave-bar-anim" style="animation-delay:0.6s"></span>
+            <span class="w-1.5 h-6 rounded-full bg-electric-cyan wave-bar-anim" style="animation-delay:0.7s"></span>
+          </div>
+          <div class="flex justify-end">
+            <a href="../pick-the-fight/PickTheFight.html" class="inline-flex items-center gap-2 min-h-[48px] px-6 py-2.5 rounded-lg bg-electric-cyan text-on-electric-cyan font-label text-label-lg hover:opacity-90">
+              <span data-design-text-token="label-lg">Mirror ready · Pick the Fight</span>
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_forward</span>
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    let currentUploadState = 'valid';
+    let isPlaying = false;
+
+    function setUploadState(state) {
+      currentUploadState = state;
+      const validEl = document.getElementById('preview-valid');
+      const errorEl = document.getElementById('preview-error');
+      const btnValid = document.getElementById('btn-state-valid');
+      const btnError = document.getElementById('btn-state-error');
+      const btnEmpty = document.getElementById('btn-state-empty');
+
+      [btnValid, btnError, btnEmpty].forEach(b => {
+        b.classList.remove('bg-saffron-amber', 'text-on-saffron-amber');
+        b.classList.add('bg-surface-container-high', 'text-on-surface', 'border', 'border-outline');
+      });
+
+      if (state === 'valid') {
+        validEl.hidden = false;
+        errorEl.hidden = true;
+        btnValid.classList.add('bg-saffron-amber', 'text-on-saffron-amber');
+        btnValid.classList.remove('bg-surface-container-high', 'text-on-surface', 'border', 'border-outline');
+      } else if (state === 'error') {
+        validEl.hidden = true;
+        errorEl.hidden = false;
+        btnError.classList.add('bg-saffron-amber', 'text-on-saffron-amber');
+        btnError.classList.remove('bg-surface-container-high', 'text-on-surface', 'border', 'border-outline');
+      } else {
+        validEl.hidden = true;
+        errorEl.hidden = true;
+        btnEmpty.classList.add('bg-saffron-amber', 'text-on-saffron-amber');
+        btnEmpty.classList.remove('bg-surface-container-high', 'text-on-surface', 'border', 'border-outline');
+      }
+      updateCreateBtn();
+    }
+
+    function updateCreateBtn() {
+      const checked = document.getElementById('consent-checkbox').checked;
+      const btn = document.getElementById('create-mirror-btn');
+      btn.disabled = !(checked && currentUploadState === 'valid');
+    }
+
+    function togglePreviewPlay() {
+      isPlaying = !isPlaying;
+      document.getElementById('play-preview-icon').textContent = isPlaying ? 'pause' : 'play_arrow';
+      const bars = document.querySelectorAll('#waveform-bars span');
+      bars.forEach((bar, i) => {
+        if (isPlaying) {
+          bar.classList.add('wave-bar-anim');
+          bar.style.animationDelay = (i % 7) * 0.08 + 's';
+        } else {
+          bar.classList.remove('wave-bar-anim');
+        }
+      });
+    }
+
+    function startCloning() {
+      document.getElementById('cloning-state').hidden = false;
+    }
+  </script>
+
+
+</body></html>

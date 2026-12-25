@@ -1,0 +1,367 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coach&#39;s Corner — Mirror Debate</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'saffron-amber': '#FFB347',
+        'on-saffron-amber': '#2A1800',
+        'electric-cyan': '#5CE1E6',
+        'on-electric-cyan': '#002021',
+        'stage-dark': '#0E0B12',
+        'on-stage-dark': '#F5F0E8',
+        'stage-text': '#F5F0E8',
+        'user-container': '#2A1800',
+        'on-user-container': '#FFDDB6',
+        'user-border': '#845400',
+        'mirror-container': '#002021',
+        'on-mirror-container': '#BAFDFF',
+        'mirror-border': '#00696C',
+        'surface': '#0E0B12',
+        'surface-container-low': '#17131D',
+        'surface-container': '#1E1A22',
+        'surface-container-high': '#29242E',
+        'on-surface': '#F5F0E8',
+        'on-surface-variant': '#CAC6BE',
+        'outline': '#4A454E',
+        'outline-variant': '#332F37',
+        'success': '#45DFA4',
+        'on-success': '#002114',
+        'success-container': '#003825',
+        'on-success-container': '#BEFFDC',
+        'error': '#FF8887',
+        'on-error': '#410006',
+        'error-container': '#670211',
+        'on-error-container': '#FFDAD8',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Anton"', 'sans-serif'],
+        'headline': ['"Anton"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'hindi': ['"Mukta"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-xl': ['64px', { lineHeight: '68px', letterSpacing: '0.5px', fontWeight: '400' }],
+        'display-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'display-lg': ['48px', { lineHeight: '52px', letterSpacing: '0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['30px', { lineHeight: '34px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'headline-lg': ['36px', { lineHeight: '40px', letterSpacing: '0.4px', fontWeight: '400' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '30px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'headline-md': ['28px', { lineHeight: '32px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'hindi-lg': ['20px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'hindi-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'hindi-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-xl': ['44px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'mono-xl-mobile': ['30px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'mono-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .stage-vignette {
+      background: radial-gradient(ellipse 70% 50% at 50% 15%, rgba(255, 179, 71, 0.08) 0%, rgba(92, 225, 230, 0.04) 45%, rgba(14, 11, 18, 0) 75%);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[1024px] relative overflow-x-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <!-- Subtle Spotlight Vignette & Film Grain -->
+  <div class="pointer-events-none fixed inset-0 stage-vignette z-0" aria-hidden="true"></div>
+  <svg class="pointer-events-none fixed inset-0 w-full h-full opacity-[0.03] z-0" aria-hidden="true">
+    <filter id="stage-grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch"></feTurbulence>
+    </filter>
+    <rect width="100%" height="100%" filter="url(#stage-grain)"></rect>
+  </svg>
+
+  <div class="relative z-10 min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- App Shell Header -->
+    <header class="border-b border-outline-variant bg-surface-container-low">
+      <div class="max-w-[1360px] mx-auto px-gutter-md md:px-page-margin h-16 flex items-center justify-between gap-gutter-md">
+        <a href="../home-history/HomeHistory.html" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-amber rounded-sm">
+          <span class="w-8 h-8 rounded-sm bg-surface-container-high border border-outline flex items-center justify-center overflow-hidden" aria-hidden="true">
+            <span class="w-1/2 h-full bg-saffron-amber"></span>
+            <span class="w-1/2 h-full bg-electric-cyan"></span>
+          </span>
+          <span data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface tracking-wide uppercase">Mirror Debate</span>
+        </a>
+        <nav aria-label="Primary" class="hidden md:flex items-center gap-gutter-sm">
+          <a href="../home-history/HomeHistory.html" class="px-4 py-2 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Home</a>
+          <a href="../create-your-mirror/CreateYourMirror.html" class="px-4 py-2 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Voice Setup</a>
+          <a href="../pick-the-fight/PickTheFight.html" class="px-4 py-2 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Pick the Fight</a>
+          <a href="../coachs-corner/CoachsCorner.html" aria-current="page" class="px-4 py-2 rounded-full bg-surface-container-high text-saffron-amber border border-user-border font-label text-label-md">Coach&#39;s Corner</a>
+        </nav>
+        <div class="flex items-center gap-gutter-sm">
+          <span class="px-3 py-1 rounded-full bg-surface-container border border-outline-variant font-mono text-mono-sm text-on-surface-variant">Sample Report</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-[1280px] w-full mx-auto px-gutter-md md:px-page-margin py-gutter-xl md:py-section flex flex-col gap-gutter-xl">
+      <!-- Winner Banner & Headline -->
+      <section class="rounded-lg bg-surface-container border border-user-border p-gutter-lg md:p-gutter-xl flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-saffron-amber uppercase tracking-wider">Coach&#39;s Corner · Post-Match Breakdown</span>
+          <h1 data-design-text-token="display-lg" class="font-headline text-display-lg-mobile md:text-display-lg text-on-surface uppercase">Round-by-round</h1>
+          <p data-design-text-token="hindi-md" class="font-hindi text-hindi-md text-on-surface-variant">
+            Motion: क्या स्कूल यूनिफॉर्म ज़रूरी है? · Sample verdict: You edged out Mirror You in Rounds 3 and 5 with stronger real-world examples.
+          </p>
+        </div>
+        <div class="rounded-lg bg-user-container border border-saffron-amber px-gutter-lg py-gutter-md flex flex-col items-start md:items-end gap-1 shrink-0">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-user-container uppercase">Winner (Sample)</span>
+          <span data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile md:text-headline-lg text-saffron-amber uppercase">YOU · 3–2</span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-user-container tabular-nums">Overall 7.8 / 10</span>
+        </div>
+      </section>
+
+      <!-- 5 Score Cards (0-10 Bars) -->
+      <section class="flex flex-col gap-gutter-md" aria-labelledby="scores-heading">
+        <h2 id="scores-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface uppercase">Skill Scorecard (Placeholder Scores)</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-md items-stretch">
+          <!-- Clarity -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-lg bg-surface-container border border-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex items-center justify-between gap-2">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Clarity</h3>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-saffron-amber tabular-nums">8.4</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-surface-container-high overflow-hidden">
+              <div class="h-full rounded-full bg-saffron-amber" style="width: 84%"></div>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Crisp opening thesis.</p>
+          </article>
+
+          <!-- Evidence -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-lg bg-surface-container border border-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex items-center justify-between gap-2">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Evidence</h3>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-saffron-amber tabular-nums">6.2</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-surface-container-high overflow-hidden">
+              <div class="h-full rounded-full bg-saffron-amber" style="width: 62%"></div>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Needs concrete data.</p>
+          </article>
+
+          <!-- Rebuttal -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-lg bg-surface-container border border-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex items-center justify-between gap-2">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Rebuttal</h3>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-saffron-amber tabular-nums">7.9</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-surface-container-high overflow-hidden">
+              <div class="h-full rounded-full bg-saffron-amber" style="width: 79%"></div>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Direct clash in Rd 3.</p>
+          </article>
+
+          <!-- Logic -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-lg bg-surface-container border border-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex items-center justify-between gap-2">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Logic</h3>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-saffron-amber tabular-nums">7.5</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-surface-container-high overflow-hidden">
+              <div class="h-full rounded-full bg-saffron-amber" style="width: 75%"></div>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">1 strawman flagged.</p>
+          </article>
+
+          <!-- Delivery -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-lg bg-surface-container border border-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex items-center justify-between gap-2">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Delivery</h3>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-saffron-amber tabular-nums">8.8</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-surface-container-high overflow-hidden">
+              <div class="h-full rounded-full bg-saffron-amber" style="width: 88%"></div>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Steady 140 WPM pace.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Argument Timeline + 3 Things to Practise -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+        <!-- Argument Timeline -->
+        <section class="lg:col-span-8 flex flex-col gap-gutter-md" aria-labelledby="timeline-heading">
+          <h2 id="timeline-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface uppercase">Timeline of your arguments (Sample Quotes)</h2>
+
+          <div class="flex flex-col gap-gutter-md">
+            <!-- Item 1: Strong Point -->
+            <article class="rounded-lg bg-surface-container border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <button type="button" onclick="toggleReplay(this)" aria-label="Replay Round 1 quote" class="w-10 h-10 rounded-full bg-saffron-amber text-on-saffron-amber flex items-center justify-center hover:opacity-90">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span>
+                  </button>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">Round 1 · 00:12</span>
+                </div>
+                <span class="px-3 py-1 rounded-full bg-success-container text-on-success-container border border-success font-label text-label-sm">Strong point</span>
+              </div>
+              <p data-design-text-token="hindi-md" class="font-hindi text-hindi-md text-on-surface">
+                &#34;स्कूल यूनिफॉर्म से हर छात्र बराबर दिखता है, जिससे आर्थिक भेदभाव कम होता है।&#34;
+              </p>
+              <div class="rounded-md bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col gap-1">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-saffron-amber uppercase">Try saying it like this</span>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">
+                  &#34;Uniforms remove visible class markers at the gate—so a student&#39;s confidence comes from their ideas, not their wardrobe.&#34;
+                </p>
+              </div>
+            </article>
+
+            <!-- Item 2: No evidence -->
+            <article class="rounded-lg bg-surface-container border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <button type="button" onclick="toggleReplay(this)" aria-label="Replay Round 2 quote" class="w-10 h-10 rounded-full bg-saffron-amber text-on-saffron-amber flex items-center justify-center hover:opacity-90">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span>
+                  </button>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">Round 2 · 00:29</span>
+                </div>
+                <span class="px-3 py-1 rounded-full bg-user-container text-on-user-container border border-user-border font-label text-label-sm">No evidence</span>
+              </div>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface">
+                &#34;90% of parents in India actually prefer uniforms because they save money every month.&#34;
+              </p>
+              <div class="rounded-md bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col gap-1">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-saffron-amber uppercase">Try saying it like this</span>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">
+                  Avoid invented percentages. Say: &#34;For a middle-class family, two sets of uniforms cost far less than buying five casual outfits a week.&#34;
+                </p>
+              </div>
+            </article>
+
+            <!-- Item 3: Logical fallacy: strawman -->
+            <article class="rounded-lg bg-surface-container border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <button type="button" onclick="toggleReplay(this)" aria-label="Replay Round 4 quote" class="w-10 h-10 rounded-full bg-saffron-amber text-on-saffron-amber flex items-center justify-center hover:opacity-90">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span>
+                  </button>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">Round 4 · 00:18</span>
+                </div>
+                <span class="px-3 py-1 rounded-full bg-error-container text-on-error-container border border-error font-label text-label-sm">Logical fallacy: strawman</span>
+              </div>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface">
+                &#34;So you&#39;re saying schools should have zero discipline and let students wear anything to class?&#34;
+              </p>
+              <div class="rounded-md bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col gap-1">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-saffron-amber uppercase">Try saying it like this</span>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">
+                  Address Mirror You&#39;s actual point on summer comfort: &#34;Even if we allow breathable fabrics, a shared dress code still protects classroom focus.&#34;
+                </p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- Right Column: 3 Things to Practise Next Time + Actions -->
+        <aside class="lg:col-span-4 flex flex-col gap-gutter-lg">
+          <div class="rounded-lg bg-surface-container border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface uppercase">3 things to practise next time</h2>
+            <ol class="flex flex-col gap-gutter-md">
+              <li class="flex items-start gap-gutter-sm">
+                <span class="w-6 h-6 rounded-full bg-saffron-amber text-on-saffron-amber font-mono text-mono-sm flex items-center justify-center shrink-0">1</span>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Replace unverified stats with concrete household or classroom examples.</p>
+              </li>
+              <li class="flex items-start gap-gutter-sm">
+                <span class="w-6 h-6 rounded-full bg-saffron-amber text-on-saffron-amber font-mono text-mono-sm flex items-center justify-center shrink-0">2</span>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Answer Mirror You&#39;s strongest premise directly before pivoting to your own.</p>
+              </li>
+              <li class="flex items-start gap-gutter-sm">
+                <span class="w-6 h-6 rounded-full bg-saffron-amber text-on-saffron-amber font-mono text-mono-sm flex items-center justify-center shrink-0">3</span>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Use a 2-second pause before your closing summary in Round 5 for emphasis.</p>
+              </li>
+            </ol>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex flex-col gap-gutter-sm">
+            <a href="../the-stage/TheStage.html" class="inline-flex items-center justify-center gap-2 min-h-[52px] px-6 py-3 rounded-lg bg-saffron-amber text-on-saffron-amber font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">replay</span>
+              <span data-design-text-token="label-lg">Rematch</span>
+            </a>
+            <a href="../pick-the-fight/PickTheFight.html" class="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded-lg bg-surface-container-high text-on-surface border border-outline font-label text-label-lg hover:border-saffron-amber transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">forum</span>
+              <span data-design-text-token="label-lg">New topic</span>
+            </a>
+            <a href="../create-your-mirror/CreateYourMirror.html" class="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded-lg bg-error-container text-on-error-container border border-error font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">delete</span>
+              <span data-design-text-token="label-lg">Delete my voice</span>
+            </a>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    function toggleReplay(btn) {
+      const icon = btn.querySelector('.material-symbols-outlined');
+      icon.textContent = icon.textContent === 'play_arrow' ? 'pause' : 'play_arrow';
+    }
+  </script>
+
+
+</body></html>

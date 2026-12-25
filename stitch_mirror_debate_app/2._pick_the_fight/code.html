@@ -1,0 +1,369 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pick the Fight — Mirror Debate</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'saffron-amber': '#FFB347',
+        'on-saffron-amber': '#2A1800',
+        'electric-cyan': '#5CE1E6',
+        'on-electric-cyan': '#002021',
+        'stage-dark': '#0E0B12',
+        'on-stage-dark': '#F5F0E8',
+        'stage-text': '#F5F0E8',
+        'user-container': '#2A1800',
+        'on-user-container': '#FFDDB6',
+        'user-border': '#845400',
+        'mirror-container': '#002021',
+        'on-mirror-container': '#BAFDFF',
+        'mirror-border': '#00696C',
+        'surface': '#0E0B12',
+        'surface-container-low': '#17131D',
+        'surface-container': '#1E1A22',
+        'surface-container-high': '#29242E',
+        'on-surface': '#F5F0E8',
+        'on-surface-variant': '#CAC6BE',
+        'outline': '#4A454E',
+        'outline-variant': '#332F37',
+        'success': '#45DFA4',
+        'on-success': '#002114',
+        'success-container': '#003825',
+        'on-success-container': '#BEFFDC',
+        'error': '#FF8887',
+        'on-error': '#410006',
+        'error-container': '#670211',
+        'on-error-container': '#FFDAD8',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Anton"', 'sans-serif'],
+        'headline': ['"Anton"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'hindi': ['"Mukta"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-xl': ['64px', { lineHeight: '68px', letterSpacing: '0.5px', fontWeight: '400' }],
+        'display-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'display-lg': ['48px', { lineHeight: '52px', letterSpacing: '0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['30px', { lineHeight: '34px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'headline-lg': ['36px', { lineHeight: '40px', letterSpacing: '0.4px', fontWeight: '400' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '30px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'headline-md': ['28px', { lineHeight: '32px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'hindi-lg': ['20px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'hindi-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'hindi-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-xl': ['44px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'mono-xl-mobile': ['30px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'mono-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .stage-vignette {
+      background: radial-gradient(ellipse 70% 55% at 50% 20%, rgba(255, 179, 71, 0.06) 0%, rgba(92, 225, 230, 0.05) 45%, rgba(14, 11, 18, 0) 75%);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[1024px] relative overflow-x-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <!-- Subtle Spotlight Vignette & Film Grain -->
+  <div class="pointer-events-none fixed inset-0 stage-vignette z-0" aria-hidden="true"></div>
+  <svg class="pointer-events-none fixed inset-0 w-full h-full opacity-[0.03] z-0" aria-hidden="true">
+    <filter id="stage-grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch"></feTurbulence>
+    </filter>
+    <rect width="100%" height="100%" filter="url(#stage-grain)"></rect>
+  </svg>
+
+  <div class="relative z-10 min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- App Shell Header -->
+    <header class="border-b border-outline-variant bg-surface-container-low">
+      <div class="max-w-[1360px] mx-auto px-gutter-md md:px-page-margin h-16 flex items-center justify-between gap-gutter-md">
+        <a href="../home-history/HomeHistory.html" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-amber rounded-sm">
+          <span class="w-8 h-8 rounded-sm bg-surface-container-high border border-outline flex items-center justify-center overflow-hidden" aria-hidden="true">
+            <span class="w-1/2 h-full bg-saffron-amber"></span>
+            <span class="w-1/2 h-full bg-electric-cyan"></span>
+          </span>
+          <span data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface tracking-wide uppercase">Mirror Debate</span>
+        </a>
+        <nav aria-label="Primary" class="hidden md:flex items-center gap-gutter-sm">
+          <a href="../home-history/HomeHistory.html" class="px-4 py-2 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Home</a>
+          <a href="../create-your-mirror/CreateYourMirror.html" class="px-4 py-2 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Voice Setup</a>
+          <a href="../pick-the-fight/PickTheFight.html" aria-current="page" class="px-4 py-2 rounded-full bg-surface-container-high text-saffron-amber border border-user-border font-label text-label-md">Pick the Fight</a>
+          <a href="../coachs-corner/CoachsCorner.html" class="px-4 py-2 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Coach&#39;s Corner</a>
+        </nav>
+        <div class="flex items-center gap-gutter-sm">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-mirror-container border border-mirror-border font-label text-label-sm text-on-mirror-container">
+            <span class="w-2 h-2 rounded-full bg-electric-cyan" aria-hidden="true"></span>
+            <span>Mirror Voice Active</span>
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-[1200px] w-full mx-auto px-gutter-md md:px-page-margin py-gutter-xl md:py-section flex flex-col gap-gutter-xl">
+      <!-- Page Header -->
+      <section class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-saffron-amber uppercase tracking-wider">Match Setup · Step 2 of 2</span>
+          <h1 data-design-text-token="display-lg" class="font-headline text-display-lg-mobile md:text-display-lg text-on-surface uppercase">Pick the fight</h1>
+        </div>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant max-w-md">
+          Choose a motion in Hindi or English, lock your stance, and set the stage rules. Mirror You takes the opposite side automatically.
+        </p>
+      </section>
+
+      <!-- Topic Grid -->
+      <section class="flex flex-col gap-gutter-md" aria-labelledby="topics-heading">
+        <h2 id="topics-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface uppercase">Choose a motion</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-stretch">
+          <button type="button" onclick="selectTopic(this)" data-topic="क्या स्कूल यूनिफॉर्म ज़रूरी है?" class="topic-card text-left rounded-lg bg-surface-container border-2 border-saffron-amber p-gutter-lg flex flex-col justify-between gap-gutter-md hover:bg-surface-container-high transition-colors duration-state-change">
+            <div class="flex items-start justify-between gap-gutter-sm">
+              <span class="px-2.5 py-1 rounded-full bg-user-container text-on-user-container font-label text-label-sm">HINDI</span>
+              <span class="material-symbols-outlined text-saffron-amber text-title-lg" aria-hidden="true">check_circle</span>
+            </div>
+            <h3 data-design-text-token="hindi-lg" class="font-hindi text-hindi-lg text-on-surface">क्या स्कूल यूनिफॉर्म ज़रूरी है?</h3>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Equality &amp; discipline vs self-expression in Indian schools.</p>
+          </button>
+
+          <button type="button" onclick="selectTopic(this)" data-topic="Should homework be banned?" class="topic-card text-left rounded-lg bg-surface-container border border-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md hover:border-saffron-amber hover:bg-surface-container-high transition-colors duration-state-change">
+            <div class="flex items-start justify-between gap-gutter-sm">
+              <span class="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-sm">ENGLISH</span>
+              <span class="material-symbols-outlined text-outline text-title-lg" aria-hidden="true">radio_button_unchecked</span>
+            </div>
+            <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Should homework be banned?</h3>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Student mental health vs daily academic reinforcement.</p>
+          </button>
+
+          <button type="button" onclick="selectTopic(this)" data-topic="Work from home vs office" class="topic-card text-left rounded-lg bg-surface-container border border-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md hover:border-saffron-amber hover:bg-surface-container-high transition-colors duration-state-change">
+            <div class="flex items-start justify-between gap-gutter-sm">
+              <span class="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-sm">ENGLISH</span>
+              <span class="material-symbols-outlined text-outline text-title-lg" aria-hidden="true">radio_button_unchecked</span>
+            </div>
+            <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Work from home vs office</h3>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Commute &amp; flexibility vs mentorship &amp; team velocity.</p>
+          </button>
+
+          <button type="button" onclick="selectTopic(this)" data-topic="क्या AI से रोज़गार कम होंगे?" class="topic-card text-left rounded-lg bg-surface-container border border-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md hover:border-saffron-amber hover:bg-surface-container-high transition-colors duration-state-change">
+            <div class="flex items-start justify-between gap-gutter-sm">
+              <span class="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-sm">HINDI</span>
+              <span class="material-symbols-outlined text-outline text-title-lg" aria-hidden="true">radio_button_unchecked</span>
+            </div>
+            <h3 data-design-text-token="hindi-lg" class="font-hindi text-hindi-lg text-on-surface">क्या AI से रोज़गार कम होंगे?</h3>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Automation disruption vs new skill creation in tech.</p>
+          </button>
+
+          <button type="button" onclick="selectTopic(this)" data-topic="Cricket shouldn&#39;t overshadow other sports" class="topic-card text-left rounded-lg bg-surface-container border border-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md hover:border-saffron-amber hover:bg-surface-container-high transition-colors duration-state-change">
+            <div class="flex items-start justify-between gap-gutter-sm">
+              <span class="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-sm">ENGLISH</span>
+              <span class="material-symbols-outlined text-outline text-title-lg" aria-hidden="true">radio_button_unchecked</span>
+            </div>
+            <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Cricket shouldn&#39;t overshadow other sports</h3>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Funding Olympic athletes vs market-driven viewership.</p>
+          </button>
+
+          <button type="button" onclick="selectTopic(this)" data-topic="क्या कॉलेज डिग्री अब भी ज़रूरी है?" class="topic-card text-left rounded-lg bg-surface-container border border-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md hover:border-saffron-amber hover:bg-surface-container-high transition-colors duration-state-change">
+            <div class="flex items-start justify-between gap-gutter-sm">
+              <span class="px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-sm">HINDI</span>
+              <span class="material-symbols-outlined text-outline text-title-lg" aria-hidden="true">radio_button_unchecked</span>
+            </div>
+            <h3 data-design-text-token="hindi-lg" class="font-hindi text-hindi-lg text-on-surface">क्या कॉलेज डिग्री अब भी ज़रूरी है?</h3>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Skill-first hiring vs foundational university education.</p>
+          </button>
+        </div>
+
+        <!-- Write Your Own Topic -->
+        <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-sm pt-gutter-sm">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Or write your own topic</span>
+          <input id="custom-topic-input" type="text" placeholder="Type any debate topic in Hindi, English, or Hinglish..." class="w-full min-h-[52px] px-4 py-3 rounded-lg bg-surface-container border border-outline text-on-surface placeholder-on-surface-variant font-body text-body-lg focus:border-saffron-amber focus:ring-1 focus:ring-saffron-amber focus:outline-none">
+        </label>
+      </section>
+
+      <!-- Two-Way Stance Toggle & Mirror Automatic Opposite -->
+      <section class="rounded-lg bg-surface-container border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface uppercase">Choose your side</h2>
+          <span id="mirror-side-note" data-design-text-token="label-md" class="font-label text-label-md text-electric-cyan">Mirror You automatically argues AGAINST</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+          <button type="button" id="stance-for" onclick="setStance(&#39;FOR&#39;)" class="min-h-[64px] px-6 py-4 rounded-lg bg-saffron-amber text-on-saffron-amber flex items-center justify-between gap-gutter-md transition-all duration-state-change">
+            <div class="flex flex-col items-start">
+              <span data-design-text-token="headline-md" class="font-headline text-headline-md uppercase">I argue FOR</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm">You defend the motion</span>
+            </div>
+            <span class="material-symbols-outlined text-headline-lg-mobile" aria-hidden="true">check_circle</span>
+          </button>
+
+          <button type="button" id="stance-against" onclick="setStance(&#39;AGAINST&#39;)" class="min-h-[64px] px-6 py-4 rounded-lg bg-surface-container-high text-on-surface border border-outline flex items-center justify-between gap-gutter-md hover:border-saffron-amber transition-all duration-state-change">
+            <div class="flex flex-col items-start">
+              <span data-design-text-token="headline-md" class="font-headline text-headline-md uppercase">I argue AGAINST</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">You challenge the motion</span>
+            </div>
+            <span class="material-symbols-outlined text-headline-lg-mobile text-outline" aria-hidden="true">radio_button_unchecked</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Settings Row -->
+      <section class="rounded-lg bg-surface-container border border-outline-variant p-gutter-lg grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg">
+        <!-- Language -->
+        <div class="flex flex-col gap-gutter-sm">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant uppercase">Language</span>
+          <div class="flex flex-wrap gap-gutter-sm" data-setting-group="lang">
+            <button type="button" onclick="selectChip(this, &#39;lang&#39;)" class="setting-chip px-3.5 py-2 rounded-full bg-surface-container-high text-on-surface border border-outline font-label text-label-md">Hindi</button>
+            <button type="button" onclick="selectChip(this, &#39;lang&#39;)" class="setting-chip px-3.5 py-2 rounded-full bg-surface-container-high text-on-surface border border-outline font-label text-label-md">English</button>
+            <button type="button" onclick="selectChip(this, &#39;lang&#39;)" class="setting-chip px-3.5 py-2 rounded-full bg-saffron-amber text-on-saffron-amber font-label text-label-md">Hinglish</button>
+          </div>
+        </div>
+
+        <!-- Rounds -->
+        <div class="flex flex-col gap-gutter-sm">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant uppercase">Rounds</span>
+          <div class="flex flex-wrap gap-gutter-sm" data-setting-group="rounds">
+            <button type="button" onclick="selectChip(this, &#39;rounds&#39;)" class="setting-chip px-4 py-2 rounded-full bg-surface-container-high text-on-surface border border-outline font-mono text-mono-sm">3</button>
+            <button type="button" onclick="selectChip(this, &#39;rounds&#39;)" class="setting-chip px-4 py-2 rounded-full bg-saffron-amber text-on-saffron-amber font-mono text-mono-sm">5</button>
+            <button type="button" onclick="selectChip(this, &#39;rounds&#39;)" class="setting-chip px-4 py-2 rounded-full bg-surface-container-high text-on-surface border border-outline font-mono text-mono-sm">7</button>
+          </div>
+        </div>
+
+        <!-- Difficulty -->
+        <div class="flex flex-col gap-gutter-sm">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant uppercase">Difficulty</span>
+          <div class="flex flex-wrap gap-gutter-sm" data-setting-group="diff">
+            <button type="button" onclick="selectChip(this, &#39;diff&#39;)" class="setting-chip px-3.5 py-2 rounded-full bg-surface-container-high text-on-surface border border-outline font-label text-label-md">Friendly</button>
+            <button type="button" onclick="selectChip(this, &#39;diff&#39;)" class="setting-chip px-3.5 py-2 rounded-full bg-saffron-amber text-on-saffron-amber font-label text-label-md">Sharp</button>
+            <button type="button" onclick="selectChip(this, &#39;diff&#39;)" class="setting-chip px-3.5 py-2 rounded-full bg-surface-container-high text-on-surface border border-outline font-label text-label-md">Ruthless</button>
+          </div>
+        </div>
+
+        <!-- Time per turn -->
+        <div class="flex flex-col gap-gutter-sm">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant uppercase">Time per turn</span>
+          <div class="flex flex-wrap gap-gutter-sm" data-setting-group="time">
+            <button type="button" onclick="selectChip(this, &#39;time&#39;)" class="setting-chip px-4 py-2 rounded-full bg-surface-container-high text-on-surface border border-outline font-mono text-mono-sm">30 s</button>
+            <button type="button" onclick="selectChip(this, &#39;time&#39;)" class="setting-chip px-4 py-2 rounded-full bg-saffron-amber text-on-saffron-amber font-mono text-mono-sm">60 s</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Enter the Stage CTA -->
+      <div class="flex items-center justify-end">
+        <a href="../the-stage/TheStage.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-3 min-h-[56px] px-10 py-4 rounded-lg bg-saffron-amber text-on-saffron-amber font-headline text-headline-md uppercase tracking-wide hover:opacity-90 active:scale-[0.98] transition-all duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-saffron-amber">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">stadium</span>
+          <span data-design-text-token="headline-md">Enter the stage</span>
+        </a>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    function selectTopic(el) {
+      document.querySelectorAll('.topic-card').forEach(card => {
+        card.classList.remove('border-2', 'border-saffron-amber');
+        card.classList.add('border', 'border-outline-variant');
+        const icon = card.querySelector('.material-symbols-outlined');
+        icon.textContent = 'radio_button_unchecked';
+        icon.classList.remove('text-saffron-amber');
+        icon.classList.add('text-outline');
+      });
+      el.classList.remove('border', 'border-outline-variant');
+      el.classList.add('border-2', 'border-saffron-amber');
+      const icon = el.querySelector('.material-symbols-outlined');
+      icon.textContent = 'check_circle';
+      icon.classList.remove('text-outline');
+      icon.classList.add('text-saffron-amber');
+    }
+
+    function setStance(side) {
+      const btnFor = document.getElementById('stance-for');
+      const btnAgainst = document.getElementById('stance-against');
+      const note = document.getElementById('mirror-side-note');
+
+      if (side === 'FOR') {
+        btnFor.className = 'min-h-[64px] px-6 py-4 rounded-lg bg-saffron-amber text-on-saffron-amber flex items-center justify-between gap-gutter-md transition-all duration-state-change';
+        btnFor.querySelector('.material-symbols-outlined').textContent = 'check_circle';
+        btnAgainst.className = 'min-h-[64px] px-6 py-4 rounded-lg bg-surface-container-high text-on-surface border border-outline flex items-center justify-between gap-gutter-md hover:border-saffron-amber transition-all duration-state-change';
+        btnAgainst.querySelector('.material-symbols-outlined').textContent = 'radio_button_unchecked';
+        note.textContent = 'Mirror You automatically argues AGAINST';
+      } else {
+        btnAgainst.className = 'min-h-[64px] px-6 py-4 rounded-lg bg-saffron-amber text-on-saffron-amber flex items-center justify-between gap-gutter-md transition-all duration-state-change';
+        btnAgainst.querySelector('.material-symbols-outlined').textContent = 'check_circle';
+        btnFor.className = 'min-h-[64px] px-6 py-4 rounded-lg bg-surface-container-high text-on-surface border border-outline flex items-center justify-between gap-gutter-md hover:border-saffron-amber transition-all duration-state-change';
+        btnFor.querySelector('.material-symbols-outlined').textContent = 'radio_button_unchecked';
+        note.textContent = 'Mirror You automatically argues FOR';
+      }
+    }
+
+    function selectChip(el, group) {
+      const container = el.closest(`[data-setting-group="${group}"]`);
+      container.querySelectorAll('.setting-chip').forEach(c => {
+        c.classList.remove('bg-saffron-amber', 'text-on-saffron-amber');
+        c.classList.add('bg-surface-container-high', 'text-on-surface', 'border', 'border-outline');
+      });
+      el.classList.remove('bg-surface-container-high', 'text-on-surface', 'border', 'border-outline');
+      el.classList.add('bg-saffron-amber', 'text-on-saffron-amber');
+    }
+  </script>
+
+
+</body></html>
