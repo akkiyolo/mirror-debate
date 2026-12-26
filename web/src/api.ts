@@ -19,8 +19,8 @@ async function handle<T>(r: Response): Promise<T> {
   if (!r.ok) {
     if (r.status === 401 && !r.url.includes('/api/auth/')) dispatchEvent(new Event('signedout'))
     const { detail } = await r.json().catch(() => ({ detail: '' }))
-    // a 422 carries a list: the page and the server do not agree on the request, usually after an update
-    throw new Error(typeof detail === 'string' && detail ? detail : r.status === 422
+    // 405, or a 422 with its list: the page and the server do not agree on the request, usually after an update
+    throw new Error(typeof detail === 'string' && detail && r.status !== 405 ? detail : r.status === 422 || r.status === 405
       ? 'The app was updated. Restart the server and refresh this page.' : `${r.status} ${r.statusText}`)
   }
   return r.json()
