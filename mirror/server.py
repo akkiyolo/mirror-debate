@@ -13,6 +13,7 @@ import shutil
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse
@@ -37,8 +38,12 @@ load_dotenv()
 DATA = Path(os.environ.get("MIRROR_DATA", "data"))
 AUDIO = DATA / "audio"                                  # clips made before they moved into the database
 VERCEL = bool(os.environ.get("VERCEL"))                 # many short-lived copies of this server, no disk of their own
-if VERCEL and not os.environ.get("DATABASE_URL"): raise RuntimeError("Set DATABASE_URL: this host keeps no files.")
-st = Store(str(DATA / "mirror.sqlite"), os.environ.get("DATABASE_URL"), int(os.environ.get("MIRROR_DB_POOL", 4)))
+DB_URL = os.environ.get("DATABASE_URL", "").strip().strip("\"'")
+if VERCEL and not DB_URL: raise RuntimeError("DATABASE_URL is not set. Add it in the project settings, then redeploy.")
+if DB_URL and not DB_URL.startswith(("postgres://", "postgresql://")): raise RuntimeError("DATABASE_URL must start with postgresql://")
+if VERCEL and "." not in (urlsplit(DB_URL).hostname or ""):
+    raise RuntimeError("DATABASE_URL is Render's internal address. Use the external one, then redeploy.")
+st = Store(str(DATA / "mirror.sqlite"), DB_URL, int(os.environ.get("MIRROR_DB_POOL", 4)))
 _api = None
 
 

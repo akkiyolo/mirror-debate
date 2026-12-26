@@ -278,3 +278,15 @@ def test_two_servers_share_work_and_limits(client):
     S.st.finish(d["id"], ticket - 1); assert S.st.start(d["id"]) is None       # only the holder can let go
     S.st.finish(d["id"], ticket); assert c.post(url, json=dict(text="my point")).status_code == 200
     S.st.start("crashed", -1); assert S.st.start("crashed")          # a dead holder does not block for ever
+
+
+def test_a_server_that_cannot_start_says_why(monkeypatch, tmp_path):
+    import sys
+    monkeypatch.setenv("VERCEL", "1"); monkeypatch.setenv("MIRROR_DATA", str(tmp_path))
+    for url, why in (("", "not set"), ("postgresql://u:hush@dpg-x-a/db", "internal"), ("psql hush", "must start")):
+        monkeypatch.setenv("DATABASE_URL", url)
+        for m in ("mirror.server", "api.index"): sys.modules.pop(m, None)
+        import api.index as I
+        r = TestClient(I.app).post("/api/auth/login")
+        assert r.status_code == 503 and why in r.json()["detail"] and "hush" not in r.text
+    for m in ("mirror.server", "api.index"): sys.modules.pop(m, None)
