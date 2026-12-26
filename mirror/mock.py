@@ -40,6 +40,8 @@ class MockSarvam:
         self.calls.append("chat")
         if "said it again" in messages[0]["content"]:
             return json.dumps(dict(before=4, after=6, feedback="MOCK feedback."))
+        if messages[0]["content"].startswith("Write the two sides"):
+            return json.dumps({"for": "MOCK yes.", "against": "MOCK no."})
         if messages[-1]["content"].startswith("My line: "): return "MOCK better line."
         if "debate coach" in messages[0]["content"]:
             return json.dumps(dict(scores=dict(clarity=5, evidence=5, rebuttal=5, logic=5), winner="draw",

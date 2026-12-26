@@ -34,10 +34,34 @@ FOCUS = {
 }
 
 
+def stance_messages(topic):
+    """Each side of the motion as one plain claim. Models lose track of FOR / AGAINST on motions with
+    'banned' or 'shouldn't' in them; a claim like 'Schools should keep giving homework' is hard to misread."""
+    sys = ("Write the two sides of a debate motion as plain claims. \"for\" is what someone who agrees with the motion believes; "
+           "\"against\" is what someone who disagrees believes. Each is one short English sentence naming what that side wants, "
+           "without the words 'motion', 'for' or 'against'. Example, motion \"Should zoos be closed?\": "
+           "{\"for\": \"Zoos are harmful and should be closed.\", \"against\": \"Zoos are valuable and should stay open.\"}. "
+           "If the motion is a question, 'for' answers yes. If it is a choice between two things, 'for' prefers the first. "
+           "Return strict JSON only.")
+    return [dict(role="system", content=sys), dict(role="user", content=f"Motion: \"{topic}\"")]
+
+
+def parse_stances(text):
+    j = _json(text)
+    return {k: str(j[k]).strip()[:200] for k in ("for", "against")}
+
+
+def claims(d):
+    """(what the user believes, what the opponent believes)"""
+    s = d.get("stances") or {"for": f"Yes: {d['topic']}", "against": f"No, the opposite of: {d['topic']}"}
+    return (s["for"], s["against"]) if d["side"] == "for" else (s["against"], s["for"])
+
+
 def opponent_messages(d, turns):
-    other = "AGAINST" if d["side"] == "for" else "FOR"
-    sys = (f"You are the user's debate opponent. Motion: \"{d['topic']}\". The user argues "
-           f"{d['side'].upper()}; you argue {other}. {STYLE[d['difficulty']]} {SCRIPT[d['language']]} "
+    user, me = claims(d)
+    sys = (f"You are the user's debate opponent. Topic: \"{d['topic']}\".\n"
+           f"YOU BELIEVE: {me}\nTHE USER BELIEVES: {user}\n"
+           f"Every sentence must support what YOU believe. {STYLE[d['difficulty']]} {SCRIPT[d['language']]} "
            f"Each reply: answer the user's last point first, then add at most one new argument. "
            f"Spoken words only: no lists, no markdown, no stage directions. At most {REPLY_CHARS} characters. "
            f"Never claim made-up statistics as fact; say 'for example' when giving an illustration. "
@@ -45,7 +69,23 @@ def opponent_messages(d, turns):
     msgs = [dict(role="system", content=sys)]
     for t in turns:
         msgs.append(dict(role="user" if t["who"] == "user" else "assistant", content=t["text"]))
+    if turns:
+        msgs[-1]["content"] += f"\n\n(Reply to me now. Remember, you believe: {me} Give reasons only for that.)"
     return msgs
+
+
+STAT = re.compile(r"[\d०-९][\d०-९.,]*\s*(?:%|per\s?cent|प्रतिशत|फ़ीसदी|फ़ीसदी|फीसदी)", re.I)
+
+
+def invented_stats(reply, turns):
+    """Percentages in the reply that nobody in the debate has said. The prompt forbids them; the model still slips."""
+    said = " ".join(t["text"] for t in turns)
+    return [x for x in STAT.findall(reply) if x not in said]
+
+
+def drop_stats(reply, turns):
+    parts = re.findall(r"[^।?!.]+(?:\.(?=\d)[^।?!.]+)*[।?!.]*", reply)
+    return "".join(p for p in parts if not invented_stats(p, turns)).strip()
 
 
 def trim(text, n=REPLY_CHARS):
@@ -71,7 +111,7 @@ def coach_messages(d, turns):
            "\"practise\": [three short tips]. "
            f"Write verdict, why and practise in the user's language. {SCRIPT[d['language']]} "
            "Be specific and honest; quote the user exactly, never the opponent.")
-    user = f"Motion: {d['topic']}\nUser side: {d['side'].upper()}\nLanguage: {d['language']}\n\n" + "\n".join(lines)
+    user = f"Motion: {d['topic']}\nThe USER argues: {claims(d)[0]}\nThe OPPONENT argues: {claims(d)[1]}\nLanguage: {d['language']}\n\n" + "\n".join(lines)
     return [dict(role="system", content=sys), dict(role="user", content=user)]
 
 
@@ -116,11 +156,11 @@ def parse_coach(text, turns):
 def rewrite_messages(d, m):
     """One weak line, rewritten to say aloud. The opponent's words are left out on purpose: with them in the
     prompt the model drifted into arguing the opponent's side."""
-    yes = d["side"] == "for"
-    sys = (f"You are a debater. Motion: \"{d['topic']}\". Your position: {'YES, you SUPPORT it' if yes else 'NO, you OPPOSE it'}. "
+    user, other = claims(d)
+    sys = (f"You are a debater. Topic: \"{d['topic']}\".\nYOU BELIEVE: {user}\nYour opponent believes: {other}\n"
            "You will get a line you said earlier and what was weak about it. Say the same idea again, stronger: one clear claim "
-           f"that {'supports' if yes else 'opposes'} the motion, then one everyday example that proves YOUR claim. "
-           "Never say anything that helps the other side. No statistics and no made-up personal stories: say 'imagine' or 'jaise' instead. Two short spoken sentences, at most 220 characters, "
+           "that supports what YOU believe, then one everyday example that proves it. "
+           "Never say anything that helps the other side. No statistics and no made-up personal stories; give an imagined example. Two short spoken sentences, at most 220 characters, "
            f"and nothing else. {SCRIPT[d['language']]}")
     return [dict(role="system", content=sys),
             dict(role="user", content=f"My line: {m['quote']}\nWhat was weak: {m['tag']}. {m['why']}")]
@@ -133,7 +173,7 @@ def drill_messages(d, moment, said, before=None):
            "Return strict JSON only: {\"before\": 0-10, \"after\": 0-10, "
            "\"feedback\": one or two short sentences to the learner, naming what improved and the next fix}. "
            f"Write the feedback in the learner's language. {SCRIPT[d['language']]}")
-    user = (f"Motion: {d['topic']}\nLearner's side: {d['side'].upper()}\nCoach's note: {moment['tag']}. {moment.get('why', '')}\n"
+    user = (f"Motion: {d['topic']}\nThe learner argues: {claims(d)[0]}\nCoach's note: {moment['tag']}. {moment.get('why', '')}\n"
             f"FIRST ATTEMPT{f' (already scored {before})' if before is not None else ''}: {moment['quote']}\nNEW ATTEMPT: {said}")
     return [dict(role="system", content=sys), dict(role="user", content=user)]
 

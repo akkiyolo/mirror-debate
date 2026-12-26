@@ -118,7 +118,7 @@ def ask_json(did, sid, msgs, parse, **kw):
             return parse(ask(did, sid, msgs, **kw))
         except (ValueError, TypeError, KeyError):
             continue
-    raise HTTPException(502, "The coach's answer could not be read. Try again.")
+    raise HTTPException(502, "Sarvam's answer could not be read. Try again.")
 
 
 def say(did, sid, voice, text, language, path):
@@ -277,7 +277,15 @@ def exchange(did, sid, d, text, seconds, started):
     v, turns = live_voice(d), st.turns(did)
     n = len(turns) + 1
     guard(did, D.REPLY_CHARS / 1000 * D.INR_PER_1000_CLONE_CHARS + 0.05, sid)
-    reply = D.trim(ask(did, sid, D.opponent_messages(d, turns + [dict(who="user", text=text)])))
+    if not d["stances"]:
+        d["stances"] = ask_json(did, sid, D.stance_messages(d["topic"]), D.parse_stances, max_tokens=300, temperature=0)
+        st.set_debate(did, stances=d["stances"])
+    heard = turns + [dict(who="user", text=text)]
+    msgs = D.opponent_messages(d, heard)
+    reply = D.trim(ask(did, sid, msgs))
+    if D.invented_stats(reply, heard):
+        reply = D.trim(ask(did, sid, msgs[:-1] + [dict(msgs[-1], content=msgs[-1]["content"] + " (No percentages.)")]))
+        reply = D.drop_stats(reply, heard)
     if not reply: raise HTTPException(502, "The opponent had nothing to say. Try again.")
     f = AUDIO / did / f"{n + 1}.wav"
     secs = say(did, sid, v, reply, d["language"], f)

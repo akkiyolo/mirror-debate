@@ -53,7 +53,7 @@ class Sarvam:
             except OSError as e:
                 # the request may have been carried out, so sending it again could charge twice
                 raise ApiError(f"{path}: network error {type(e).__name__}") from None
-            if r.status_code in (200, 201): return unwrap(r.json() if r.content else {})
+            if 200 <= r.status_code < 300: return unwrap(r.json() if r.content else {})
             if r.status_code == 402: raise OutOfCredits(f"{path}: out of credits")
             if r.status_code not in RETRY: raise ApiError(f"{path} -> {r.status_code}: {r.text[:300]}")
             log.warning("sarvam %s: HTTP %d, attempt %d", path, r.status_code, k + 1)
@@ -69,7 +69,10 @@ class Sarvam:
         return j.get("voice_id") or j.get("id")
 
     def delete_voice(self, voice_id):
-        self._req("DELETE", f"/voices/delete/{voice_id}")
+        try:
+            self._req("DELETE", f"/voices/delete/{voice_id}")          # 204, no body
+        except ApiError as e:
+            if "-> 404" not in str(e): raise                           # already gone is fine
 
     def speak(self, voice_id, text, language):
         """Text in the cloned voice. Returns WAV bytes."""

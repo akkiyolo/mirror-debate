@@ -175,3 +175,34 @@ def test_hung_connection_is_retried_but_a_lost_answer_is_not(monkeypatch):
     s.s.request = lost; n = len(seen)
     with pytest.raises(ApiError): s.speak("v", "x", "hi-IN")
     assert len(seen) == n + 1                       # it may have been charged already
+
+
+def test_delete_accepts_204_and_already_gone(monkeypatch):
+    from mirror.sarvam import ApiError, Sarvam
+    monkeypatch.setenv("SARVAM_API_KEY", "test")
+    s = Sarvam()
+    class R: content, text, headers = b"", "", {}
+    for code, fine in ((204, True), (404, True), (403, False)):
+        r = R(); r.status_code = code; s.s.request = lambda *a, **k: r
+        if fine: s.delete_voice("svc-1")
+        else:
+            with pytest.raises(ApiError): s.delete_voice("svc-1")
+
+
+def test_opponent_is_told_its_side_plainly():
+    d = dict(topic="Should homework be banned?", side="against", difficulty="sharp", language="english",
+             stances={"for": "Ban it.", "against": "Keep it."})
+    said = [dict(who="user", text="It helps.")]
+    m = D.opponent_messages(d, said)
+    assert "YOU BELIEVE: Ban it." in m[0]["content"] and "you believe: Ban it." in m[-1]["content"]
+    assert said[0]["text"] == "It helps."                    # the reminder never reaches the transcript
+    assert "YOU BELIEVE: Keep it." in D.rewrite_messages(d, dict(quote="q", tag="t", why="w"))[0]["content"]
+
+
+def test_invented_percentages_are_never_spoken(client):
+    c, mock, _ = client
+    d = debate(c); chat = mock.chat
+    mock.chat = lambda m, *a, **k: chat(m) if "two sides" in m[0]["content"] else "Cricket बड़ा है। दुनिया की 80% viewership इसकी है। 5.5 crore लोग देखते हैं।"
+    d = c.post(f"/api/debates/{d['id']}/text-turn", json=dict(text="my point")).json()
+    assert d["turns"][1]["text"] == "Cricket बड़ा है। 5.5 crore लोग देखते हैं।"
+    assert D.invented_stats("Your 40% is wrong.", [dict(text="40% agree")]) == []

@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS drills (id INTEGER PRIMARY KEY AUTOINCREMENT, debate_
   said TEXT, before INTEGER, after INTEGER, feedback TEXT, created REAL);
 """
 # columns added after the first release: (table, column, type)
-ADDED = [("voices", "owner", "TEXT"), ("debates", "owner", "TEXT"), ("debates", "focus", "TEXT"),
+ADDED = [("voices", "owner", "TEXT"), ("debates", "owner", "TEXT"), ("debates", "focus", "TEXT"), ("debates", "stances", "TEXT"),
          ("turns", "wait_ms", "INTEGER"), ("calls", "owner", "TEXT"), ("calls", "ms", "INTEGER")]
 
 
@@ -84,11 +84,13 @@ class Store:
 
     def debate(self, did):
         d = self._one("SELECT * FROM debates WHERE id=?", (did,))
-        if d and d["coach"]: d["coach"] = json.loads(d["coach"])
+        for k in ("coach", "stances"):
+            if d and d[k]: d[k] = json.loads(d[k])
         return d
 
     def set_debate(self, did, **kw):
-        if "coach" in kw: kw["coach"] = json.dumps(kw["coach"], ensure_ascii=False)
+        for k in ("coach", "stances"):
+            if k in kw: kw[k] = json.dumps(kw[k], ensure_ascii=False)
         sets = ", ".join(f"{k}=?" for k in kw)
         self.db.write((f"UPDATE debates SET {sets} WHERE id=?", (*kw.values(), did)))
 

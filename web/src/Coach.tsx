@@ -113,7 +113,7 @@ export default function Coach({ id, go }: { id: string; go: (h: string) => void 
           <b>{c.winner === 'user' ? 'YOU' : c.winner === 'opponent' ? 'MIRROR YOU' : 'DRAW'}</b>
           <div className="mono note">Your average {avg} / 10</div></div>}
       </section>
-      {busy && <div className="empty">Your coach is reading every line of the debate. This takes about 15 seconds.</div>}
+      {busy && <div className="empty">Your coach is reading every line of the debate. This usually takes 15 to 25 seconds.</div>}
       {err && <div className="err" role="alert">{err} {!c && <button className="btn" onClick={report}>Try again</button>}</div>}
       {!c && !busy && !err && <div className="empty">No report yet: say at least one thing in the debate first.</div>}
       {c && (
