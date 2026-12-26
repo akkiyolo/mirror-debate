@@ -11,7 +11,7 @@ export type Coach = {
 export type Debate = {
   id: string; topic: string; side: 'for' | 'against'; language: string; rounds: number; difficulty: string
   status: 'live' | 'done'; is_mock: boolean; round: number; coach: Coach | null; spent_inr: number
-  pace_wpm: number | null; turns: Turn[]; focus: Skill | null; voice_live: boolean; drills: Drill[]
+  pace_wpm: number | null; turns: Turn[]; focus: Skill | null; voice_live: boolean; needs_voice: boolean; drills: Drill[]
 }
 export type Voice = { id: string; name: string; language: string; seconds: number; deleted: boolean; is_mock: boolean }
 

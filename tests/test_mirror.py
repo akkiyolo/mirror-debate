@@ -206,3 +206,15 @@ def test_invented_percentages_are_never_spoken(client):
     d = c.post(f"/api/debates/{d['id']}/text-turn", json=dict(text="my point")).json()
     assert d["turns"][1]["text"] == "Cricket बड़ा है। 5.5 crore लोग देखते हैं।"
     assert D.invented_stats("Your 40% is wrong.", [dict(text="40% agree")]) == []
+
+
+def test_voice_learned_from_the_first_turn(client):
+    c, mock, _ = client
+    d = c.post("/api/debates", json=dict(topic="school uniform")).json(); url = f"/api/debates/{d['id']}"
+    assert d["needs_voice"] and c.post(url + "/text-turn", json=dict(text="my point")).status_code == 400
+    form = dict(consent="false", debate_id=d["id"]); clip = {"file": ("v.wav", tone_wav(12), "audio/wav")}
+    assert c.post("/api/voice", files=clip, data=form).status_code == 400 and mock.calls == []      # consent first
+    assert c.post("/api/voice", files=clip, data=dict(form, consent="true")).status_code == 200
+    assert not c.get(url).json()["needs_voice"]
+    assert c.post(url + "/turn", files=clip).json()["round"] == 1
+    assert c.post("/api/voice", files=clip, data=dict(form, consent="true")).status_code == 400     # only once

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { get, post, postForm, SKILLS, turnSeconds, type Debate } from './api'
-import { playWithLevels, startRecording, type Recorder } from './audio'
+import { get, post, postForm, saveVoice, SKILLS, turnSeconds, type Debate } from './api'
+import { firstSeconds, playWithLevels, startRecording, type Recorder } from './audio'
 import Bars from './Bars'
 
+const LEARN_AT = 12      // seconds of speech after which the voice is cloned, while the user is still talking
+const LEARN_MIN = 6
 type Phase = 'idle' | 'recording' | 'thinking' | 'speaking'
 const fmt = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
@@ -23,6 +25,8 @@ export default function Stage({ id, go }: { id: string; go: (h: string) => void 
   const [err, setErr] = useState('')
   const [typed, setTyped] = useState('')
   const [unsent, setUnsent] = useState<Blob | null>(null)      // a recorded turn the server could not answer
+  const [learning, setLearning] = useState<'' | 'busy' | 'ready'>('')
+  const clone = useRef<Promise<void> | null>(null)
   const rec = useRef<Recorder | null>(null)
   const player = useRef<{ stop: () => void; level: () => number[] } | null>(null)
   const raf = useRef(0)
@@ -33,11 +37,22 @@ export default function Stage({ id, go }: { id: string; go: (h: string) => void 
   useEffect(() => { get<Debate>(`/api/debates/${id}`).then(setD).catch((e) => setErr(e.message)) }, [id])
   useEffect(() => () => { cancelAnimationFrame(raf.current); rec.current?.cancel(); player.current?.stop() }, [])
 
+  // The first turn doubles as the voice sample. Consent was given on the previous screen.
+  const learn = (sample: Blob) => {
+    setLearning('busy')
+    const f = new FormData()
+    f.append('file', sample, 'voice.wav'); f.append('consent', 'true'); f.append('debate_id', id); f.append('language', d!.language)
+    clone.current = postForm<{ id: string }>('/api/voice', f).then((v) => { saveVoice(v.id); setLearning('ready') })
+    clone.current.catch(() => { clone.current = null; setLearning('') })
+  }
+  const mustLearn = () => !!d?.needs_voice && learning !== 'ready'
+
   const loop = () => {
     if (rec.current) {
       if (!reduce) setYouLv(rec.current.level())
       const el = (performance.now() - startedAt.current) / 1000
       setLeft(Math.max(0, limit - el))
+      if (el >= LEARN_AT && mustLearn() && !clone.current) learn(rec.current.soFar())
       if (el >= limit) { stopRec(); return }
     }
     if (player.current && !reduce) setMirLv(player.current.level())
@@ -75,13 +90,20 @@ export default function Stage({ id, go }: { id: string; go: (h: string) => void 
     rec.current = null; cancelAnimationFrame(raf.current); setYouLv(null); setPhase('thinking')
     const { wav, seconds } = await r.stop()
     if (seconds < 0.6) { setPhase('idle'); setErr('That was too short. Tap the mic and speak.'); return }
-    setLeft(limit); send(wav)
+    setLeft(limit)
+    if (mustLearn() && !clone.current && seconds < LEARN_MIN) {
+      setPhase('idle'); setErr(`Speak for at least ${LEARN_MIN} seconds this first time, so Mirror You can learn your voice.`); return
+    }
+    send(wav)
   }
 
   const send = async (wav: Blob) => {
     setPhase('thinking'); setErr(''); setUnsent(null)
     const f = new FormData(); f.append('file', wav, 'turn.wav')
-    try { after(await postForm<Debate>(`/api/debates/${id}/turn`, f)) }
+    try {
+      if (mustLearn()) { if (!clone.current) learn(await firstSeconds(wav)); await clone.current }
+      after(await postForm<Debate>(`/api/debates/${id}/turn`, f))
+    }
     catch (e) { setErr((e as Error).message); setUnsent(wav); setPhase('idle') }
   }
 
@@ -159,7 +181,7 @@ export default function Stage({ id, go }: { id: string; go: (h: string) => void 
         <section className="center" aria-label="Transcript">
           <div className="statebar"><span className="pill" aria-live="polite">{label}</span></div>
           <div className="transcript">
-            {d.turns.length === 0 && <div className="note" style={{ textAlign: 'center', padding: 24 }}>You open. Make your first point.</div>}
+            {d.turns.length === 0 && <div className="note" style={{ textAlign: 'center', padding: 24 }}>{d.needs_voice ? 'You open. Make your first point: Mirror You learns your voice while you talk.' : 'You open. Make your first point.'}</div>}
             {d.turns.map((t) => (
               <div key={t.id} className={`bub ${t.who === 'user' ? 'you' : 'mirror'}`}>
                 <div className="m"><span>{t.who === 'user' ? 'YOU' : 'MIRROR YOU'} · TURN {Math.ceil(t.n / 2)}</span>
@@ -170,7 +192,7 @@ export default function Stage({ id, go }: { id: string; go: (h: string) => void 
               </div>
             ))}
           </div>
-          {!done && (
+          {!done && !d.needs_voice && (
             <div className="typed">
               <input aria-label="Type your turn instead" placeholder="No mic? Type your turn…" className="deva" value={typed}
                 onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && phase === 'idle' && sendTyped()} disabled={phase !== 'idle'} />
@@ -194,7 +216,7 @@ export default function Stage({ id, go }: { id: string; go: (h: string) => void 
           <div style={{ marginTop: 'auto' }} />
           <Bars levels={mirLv} color="#5CE1E6" label="Mirror You's voice level" />
           <div className="row" style={{ justifyContent: 'center' }}>
-            <span className="pill ok">{phase === 'speaking' ? 'Speaking in your voice' : phase === 'thinking' ? 'Preparing a rebuttal…' : 'Speaks in your cloned voice'}</span>
+            <span className="pill ok">{phase === 'speaking' ? 'Speaking in your voice' : d.needs_voice && learning !== 'ready' ? (learning ? 'Learning your voice…' : 'Waiting to hear you') : d.needs_voice && phase === 'recording' ? 'Got your voice. Keep going!' : phase === 'thinking' ? 'Preparing a rebuttal…' : 'Speaks in your cloned voice'}</span>
           </div>
           <div style={{ marginBottom: 'auto' }} />
           <div className="foot"><span className="note">Sarvam 105B argues · your voice speaks{lastWait ? ` · answered in ${(lastWait / 1000).toFixed(1)} s` : ''}</span>

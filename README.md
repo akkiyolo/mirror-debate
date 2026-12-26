@@ -1,6 +1,7 @@
 # Mirror Debate
 
-**Practise debating against yourself.** Give 15 seconds of your voice. An AI takes the other side of any
+**Practise debating against yourself.** Just start talking: it learns your voice
+during your first point. An AI takes the other side of any
 motion and argues back **in your own cloned voice**, in Hindi, English or Hinglish. Then a coach shows you
 your weak lines, lets you *hear yourself* say them better, and scores you when you say them again.
 
@@ -8,7 +9,8 @@ Built for the Sarvam Year-End Hackathon. Track: **Learn a New Skill**.
 
 ## How you learn
 
-1. **Debate.** Speak (or type) 3, 5 or 7 rounds. The opponent answers your last point first.
+1. **Debate.** 3, 5 or 7 rounds. Your voice is cloned while you make your first point, so there is
+   nothing to upload (you still can). After that you can speak or type. The opponent answers your last point first.
 2. **Coach.** Scores for clarity, evidence, rebuttal and logic, with exact quotes from what you said.
 3. **Hear it better.** Each weak line is rewritten for your side and played in your own voice.
 4. **Say it again.** Record a new version and see the score before and after.

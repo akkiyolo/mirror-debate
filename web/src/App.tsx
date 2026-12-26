@@ -60,8 +60,8 @@ function Home({ voice, onDeleted }: { voice: Voice | null; onDeleted: () => void
           </>
         ) : (
           <>
-            <div><div style={{ fontWeight: 600, fontSize: 18 }}>No mirror yet</div><div className="note">Record or upload 5–15 s of your own voice to begin.</div></div>
-            <a className="btn primary" href="#/setup">Create my mirror</a>
+            <div><div style={{ fontWeight: 600, fontSize: 18 }}>No mirror yet</div><div className="note">Just start: it learns your voice while you make your first point.</div></div>
+            <a className="btn primary" href="#/pick">Start a debate</a>
           </>
         )}
       </section>

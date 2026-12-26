@@ -25,7 +25,7 @@ function downsample(x: Float32Array, from: number, to: number) {
   return out
 }
 
-export type Recorder = { stop: () => Promise<{ wav: Blob; seconds: number }>; level: () => number[]; cancel: () => void }
+export type Recorder = { stop: () => Promise<{ wav: Blob; seconds: number }>; level: () => number[]; cancel: () => void; soFar: () => Blob }
 
 export async function startRecording(): Promise<Recorder> {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } })
@@ -37,15 +37,19 @@ export async function startRecording(): Promise<Recorder> {
   proc.onaudioprocess = (e) => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)))
   src.connect(an); src.connect(proc); proc.connect(ctx.destination)
   const close = () => { proc.disconnect(); src.disconnect(); stream.getTracks().forEach((t) => t.stop()); ctx.close() }
+  const pcm = () => {
+    const n = chunks.reduce((a, c) => a + c.length, 0), all = new Float32Array(n)
+    let o = 0; for (const c of chunks) { all.set(c, o); o += c.length }
+    return downsample(all, ctx.sampleRate, 16000)
+  }
   return {
     level: () => levelsFrom(an),
     cancel: close,
+    soFar: () => encodeWav(pcm().slice(0, 14.5 * 16000), 16000),
     stop: async () => {
       close()
-      const n = chunks.reduce((a, c) => a + c.length, 0), all = new Float32Array(n)
-      let o = 0; for (const c of chunks) { all.set(c, o); o += c.length }
-      const pcm = downsample(all, ctx.sampleRate, 16000)
-      return { wav: encodeWav(pcm, 16000), seconds: pcm.length / 16000 }
+      const x = pcm()
+      return { wav: encodeWav(x, 16000), seconds: x.length / 16000 }
     },
   }
 }
@@ -88,4 +92,10 @@ export async function inspectWav(file: File) {
   } catch {
     return { ok: false as const, error: 'This WAV could not be read. Try exporting it again as PCM WAV.' }
   } finally { ctx.close() }
+}
+
+/** The first 14.5 s of a WAV made by encodeWav (16 kHz mono, 44-byte header). */
+export async function firstSeconds(wav: Blob) {
+  const x = new Int16Array((await wav.arrayBuffer()).slice(44, 44 + 14.5 * 32000))
+  return encodeWav(Float32Array.from(x, (v) => v / 0x8000), 16000)
 }

@@ -29,17 +29,15 @@ export default function Pick({ go }: { go: (h: string) => void }) {
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const voice = savedVoice()
-
-  if (!voice) return (
-    <div className="page"><div className="empty">Create your mirror first: record a short sample of your voice.
-      <div style={{ marginTop: 16 }}><a className="btn primary" href="#/setup">Create my mirror</a></div></div></div>
-  )
+  const [fresh, setFresh] = useState(false)       // learn the voice again even though one is saved
+  const [consent, setConsent] = useState(false)
+  const live = !voice || fresh
 
   const motion = own.trim() || topic
   const start = async () => {
     setBusy(true); setErr('')
     try {
-      const d = await post<Debate>('/api/debates', { voice_id: voice, topic: motion, side, language, rounds, difficulty })
+      const d = await post<Debate>('/api/debates', { voice_id: live ? null : voice, topic: motion, side, language, rounds, difficulty })
       setTurnSeconds(d.id, secs); go(`#/stage/${d.id}`)
     } catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
   }
@@ -48,7 +46,7 @@ export default function Pick({ go }: { go: (h: string) => void }) {
     <div className="page">
       <div className="row between" style={{ alignItems: 'flex-end' }}>
         <div>
-          <div className="eyebrow">Match setup · step 2 of 2</div>
+          <div className="eyebrow">Match setup</div>
           <h1 className="big">PICK THE FIGHT</h1>
         </div>
         <p className="lead" style={{ maxWidth: 440 }}>Choose a motion, lock your stance and set the rules. Mirror You takes the other side.</p>
@@ -79,9 +77,21 @@ export default function Pick({ go }: { go: (h: string) => void }) {
         <div><div className="k">DIFFICULTY</div>{seg<string>(difficulty, setDifficulty, [['friendly', 'Friendly'], ['sharp', 'Sharp'], ['ruthless', 'Ruthless']], 'Difficulty')}</div>
         <div><div className="k">TIME PER TURN</div>{seg<number>(secs, setSecs, [[30, '30 s'], [60, '60 s']], 'Time per turn')}</div>
       </section>
+      <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div className="row between"><h2 className="h">YOUR OPPONENT'S VOICE</h2>
+          {voice && <div className="seg" role="group" aria-label="Opponent's voice">
+            <button aria-pressed={!fresh} onClick={() => setFresh(false)}>My saved voice</button>
+            <button aria-pressed={fresh} onClick={() => setFresh(true)}>Learn it live</button></div>}</div>
+        {live ? <>
+          <p className="lead">Nothing to upload. Mirror You learns your voice while you make your first point. Speak for about 12 seconds or more.</p>
+          <label className="check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+            <span>I will be the one speaking, and I agree to my voice being cloned for this app.</span></label>
+          <a href="#/setup" className="note">Or make it from a recording or WAV file</a>
+        </> : <p className="lead">Mirror You will speak in the voice you already gave.</p>}
+      </section>
       <div className="row" style={{ justifyContent: 'flex-end' }}>
         {err && <span className="err" role="alert">{err}</span>}
-        <button className="btn cta" disabled={busy || motion.length < 3} onClick={start}>{busy ? 'SETTING UP…' : 'ENTER THE STAGE'}</button>
+        <button className="btn cta" disabled={busy || motion.length < 3 || (live && !consent)} onClick={start}>{busy ? 'SETTING UP…' : 'ENTER THE STAGE'}</button>
       </div>
     </div>
   )

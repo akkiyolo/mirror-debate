@@ -165,7 +165,8 @@ def my_voices(sid):
 
 @app.post("/api/voice")
 def create_voice(file: UploadFile = File(...), consent: bool = Form(False), language: str = Form("hinglish"),
-                 name: str = Form("my voice"), sid: str = Depends(session)):
+                 name: str = Form("my voice"), debate_id: str = Form(""), sid: str = Depends(session)):
+    """Clone a voice. With debate_id, the sample is the start of the user's first turn and the voice joins that debate."""
     if not consent: raise HTTPException(400, "Please confirm this is your own voice and you agree to it being cloned.")
     if language not in D.LANGS: raise HTTPException(400, "language must be hinglish, hindi or english")
     data = file.file.read(2 * 1024 * 1024 + 1)          # one byte past the limit is enough to refuse
@@ -175,11 +176,14 @@ def create_voice(file: UploadFile = File(...), consent: bool = Form(False), lang
         raise HTTPException(400, str(e))
     if len(my_voices(sid)) >= MAX_VOICES:
         raise HTTPException(400, f"You already have {MAX_VOICES} voices. Delete one from Home first.")
+    if debate_id and live_debate(debate_id, sid)["voice_id"]: raise HTTPException(400, "This debate already has a voice.")
     guard(None, 0.01, sid)
     with one_at_a_time("voice" + sid):
         ext = errors(lambda: api().create_voice(data, name[:40] or "my voice", D.LANGS[language]))
     if not ext: raise HTTPException(502, "Sarvam did not return a voice id")
-    return voice_out(st.voice(st.add_voice(ext, name[:40], language, info["seconds"], api().is_mock, sid)))
+    vid = st.add_voice(ext, name[:40], language, info["seconds"], api().is_mock, sid)
+    if debate_id: st.set_debate(debate_id, voice_id=vid)
+    return voice_out(st.voice(vid))
 
 
 @app.get("/api/voice")
@@ -205,7 +209,7 @@ def delete_voice(vid: str, sid: str = Depends(session)):
 
 # ------------------------------------------------------------------ debate
 class NewDebate(BaseModel):
-    voice_id: str
+    voice_id: str | None = None          # None: learn the voice from the first spoken turn
     topic: str
     side: str = "for"
     language: str = "hinglish"
@@ -225,8 +229,7 @@ def weakest(sid):
 
 @app.post("/api/debates")
 def new_debate(q: NewDebate, sid: str = Depends(session)):
-    v = need(st.voice(q.voice_id), "voice", sid)
-    if v["deleted"]: raise HTTPException(400, "That voice was deleted. Create a new one.")
+    if q.voice_id and need(st.voice(q.voice_id), "voice", sid)["deleted"]: raise HTTPException(400, "That voice was deleted. Create a new one.")
     topic = q.topic.strip()
     if not 3 <= len(topic) <= 200: raise HTTPException(400, "Topic must be 3-200 characters.")
     if q.side not in ("for", "against") or q.language not in D.LANGS or q.difficulty not in D.STYLE \
@@ -247,7 +250,7 @@ def state(did, sid):
     wpm = round(sum(len(t["text"].split()) for t in spoken) / secs * 60) if secs >= 5 else None
     v = st.voice(d["voice_id"])
     return dict(id=did, topic=d["topic"], side=d["side"], language=d["language"], rounds=d["rounds"],
-                difficulty=d["difficulty"], status=d["status"], is_mock=bool(d["is_mock"]), focus=d["focus"],
+                difficulty=d["difficulty"], status=d["status"], is_mock=bool(d["is_mock"]), focus=d["focus"], needs_voice=not d["voice_id"],
                 round=sum(t["who"] == "user" for t in turns), coach=d["coach"], spent_inr=round(st.spent(did), 2),
                 voice_live=bool(v and v["sarvam_id"]), drills=st.drills(did),
                 pace_wpm=wpm,              # measured: your words / your recorded seconds
@@ -267,6 +270,7 @@ def list_debates(sid: str = Depends(session)):
 
 
 def live_voice(d):
+    if not d["voice_id"]: raise HTTPException(400, "Speak your first turn so Mirror You can learn your voice.")
     v = st.voice(d["voice_id"])
     if not v or not v["sarvam_id"]: raise HTTPException(400, "The voice for this debate was deleted.")
     return v
