@@ -22,6 +22,9 @@ CREATE TABLE IF NOT EXISTS drills (id INTEGER PRIMARY KEY AUTOINCREMENT, debate_
 CREATE TABLE IF NOT EXISTS clips (id TEXT PRIMARY KEY, debate_id TEXT, wav BLOB);
 CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, name TEXT UNIQUE, password TEXT, created REAL);
 CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id TEXT, expires REAL);
+CREATE TABLE IF NOT EXISTS busy (id TEXT PRIMARY KEY, until REAL);
+CREATE TABLE IF NOT EXISTS tries (id TEXT, at REAL);
+CREATE INDEX IF NOT EXISTS tries_id ON tries (id);
 CREATE INDEX IF NOT EXISTS turns_debate ON turns (debate_id);
 CREATE INDEX IF NOT EXISTS calls_debate ON calls (debate_id);
 """
@@ -40,14 +43,17 @@ class _Sqlite:
         for table, col, kind in ADDED:
             if col not in {r["name"] for r in self.rows(f"PRAGMA table_info({table})")}:
                 self.write((f"ALTER TABLE {table} ADD COLUMN {col} {kind}", ()))
+        self.write(("DELETE FROM busy", ()))              # one process: whatever was running died with the last one
 
     def rows(self, q, p=()):
         with self.lock: return [dict(r) for r in self.c.execute(q, p).fetchall()]
 
     def write(self, *statements):
-        """Run all statements as one transaction: either every one is saved or none is."""
+        """Run all statements as one transaction: either every one is saved or none is.
+        Returns how many rows the last one changed."""
         with self.lock, self.c:
-            for q, p in statements: self.c.execute(q, p)
+            for q, p in statements: n = self.c.execute(q, p).rowcount
+            return n
 
 
 class _Postgres:
@@ -55,20 +61,22 @@ class _Postgres:
     def __init__(self, url, size=4):
         from psycopg.rows import dict_row
         from psycopg_pool import ConnectionPool
-        self.pool = ConnectionPool(url, min_size=1, max_size=size, timeout=20, open=True, check=ConnectionPool.check_connection,
+        self.pool = ConnectionPool(url, min_size=0, max_size=size, timeout=20, open=True, check=ConnectionPool.check_connection,
                                    kwargs=dict(row_factory=dict_row, connect_timeout=5, autocommit=True))
         schema = SCHEMA
         for a, b in (("INTEGER PRIMARY KEY AUTOINCREMENT", "BIGSERIAL PRIMARY KEY"), (" REAL", " DOUBLE PRECISION"), (" BLOB", " BYTEA")):
             schema = schema.replace(a, b)
         schema += "".join(f"ALTER TABLE {t} ADD COLUMN IF NOT EXISTS {c} {k};\n" for t, c, k in ADDED)
-        with self.pool.connection() as c: c.execute(schema)
+        # several servers can start at once; the lock lets one of them make the tables
+        with self.pool.connection() as c: c.execute("SELECT pg_advisory_xact_lock(7203);\n" + schema)
 
     def rows(self, q, p=()):
         with self.pool.connection() as c: return c.execute(q.replace("?", "%s"), p).fetchall()
 
     def write(self, *statements):
         with self.pool.connection() as c, c.transaction():
-            for q, p in statements: c.execute(q.replace("?", "%s"), p)
+            for q, p in statements: n = c.execute(q.replace("?", "%s"), p).rowcount
+            return n
 
 
 class NameTaken(Exception): pass
@@ -109,6 +117,26 @@ class Store:
     def claim(self, old, uid):
         """Give what a browser made before accounts existed to the account it just made."""
         self.db.write(*[(f"UPDATE {t} SET owner=? WHERE owner=?", (uid, old)) for t in ("voices", "debates", "calls")])
+
+    # shared by every server process: work in progress, and how often something was tried
+    def start(self, key, seconds=180):
+        """Claim key. Returns a ticket, or None if someone holds it; a crashed holder loses it after `seconds`."""
+        now = time.time(); until = now + seconds
+        n = self.db.write(("INSERT INTO busy (id, until) VALUES (?,?) ON CONFLICT (id) DO UPDATE SET until=excluded.until "
+                           "WHERE busy.until<?", (key, until, now)))
+        return until if n == 1 else None
+
+    def finish(self, key, ticket):
+        self.db.write(("DELETE FROM busy WHERE id=? AND until=?", (key, ticket)))
+
+    def tried_too_often(self, key, most, window):
+        now = time.time()
+        if self.db.rows("SELECT COUNT(*) AS n FROM tries WHERE id=? AND at>?", (key, now - window))[0]["n"] >= most: return True
+        self.db.write(("DELETE FROM tries WHERE at<?", (now - 3600,)), ("INSERT INTO tries (id, at) VALUES (?,?)", (key, now)))
+        return False
+
+    def forget_tries(self, *keys):
+        self.db.write(*[("DELETE FROM tries WHERE id=?", (k,)) for k in keys])
 
     # clips
     def save_clip(self, cid, did, wav):

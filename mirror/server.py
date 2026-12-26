@@ -5,11 +5,11 @@ Clips spoken in the cloned voice are stored per debate so they can be replayed; 
 removes it at Sarvam and deletes those clips here. Everyone has an account, and voices, debates and
 clips are visible only to the account that made them.
 """
+import hashlib
 import os
 import re
 import secrets
 import shutil
-import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -36,6 +36,8 @@ def load_dotenv(path=".env"):
 load_dotenv()
 DATA = Path(os.environ.get("MIRROR_DATA", "data"))
 AUDIO = DATA / "audio"                                  # clips made before they moved into the database
+VERCEL = bool(os.environ.get("VERCEL"))                 # many short-lived copies of this server, no disk of their own
+if VERCEL and not os.environ.get("DATABASE_URL"): raise RuntimeError("Set DATABASE_URL: this host keeps no files.")
 st = Store(str(DATA / "mirror.sqlite"), os.environ.get("DATABASE_URL"), int(os.environ.get("MIRROR_DB_POOL", 4)))
 _api = None
 
@@ -59,13 +61,11 @@ def set_api(x):
 app = FastAPI(title="Mirror Debate")
 
 
-PUBLIC = os.environ.get("MIRROR_PUBLIC") == "1"        # set on a deployed server
+PUBLIC = VERCEL or os.environ.get("MIRROR_PUBLIC") == "1"        # set on a deployed server
 MAX_VOICES = 3                                         # live voices per account
-_busy, _busy_lock = set(), threading.Lock()
 
 
 COOKIE = "mirror_login"
-_logins, _names, _signups = auth.Tries(10, 900), auth.Tries(60, 900), auth.Tries(30, 3600)
 
 
 def user_of(request: Request):
@@ -94,7 +94,11 @@ def let_in(request, response, uid, name):
     return dict(name=name)
 
 
-def caller(request): return request.client.host if request.client else ""
+def tag(kind, *parts, request=None):
+    """A key for counting tries. Hashed, so no addresses are stored."""
+    if request:         # Vercel overwrites this header itself, so a visitor cannot fake it there
+        parts += (request.headers.get("x-forwarded-for", "") if VERCEL else request.client.host if request.client else "",)
+    return kind + hashlib.sha256("\n".join(parts).encode()).hexdigest()
 
 
 @app.post("/api/auth/signup")
@@ -103,7 +107,7 @@ def signup(q: Login, request: Request, response: Response):
     if not 2 <= len(name) <= 40: raise HTTPException(400, f"Username must be 2 to 40 characters. Yours has {len(name)}.")
     if not 8 <= len(q.password) <= 200: raise HTTPException(400, f"Password must be at least 8 characters. Yours has {len(q.password)}.")
     if st.user(name): raise HTTPException(409, "That username is taken.")
-    if _signups.blocked(caller(request)): raise HTTPException(429, "Too many new accounts from here. Try again later.")
+    if st.tried_too_often(tag("signup", request=request), 30, 3600): raise HTTPException(429, "Too many new accounts from here. Try again later.")
     try:
         uid = st.add_user(name, auth.hash_password(q.password))
     except NameTaken:
@@ -113,11 +117,11 @@ def signup(q: Login, request: Request, response: Response):
 
 @app.post("/api/auth/login")
 def login(q: Login, request: Request, response: Response):
-    name = auth.clean_name(q.name); key = (name, caller(request))
-    if _logins.blocked(key) or _names.blocked(name): raise HTTPException(429, "Too many tries. Wait 15 minutes.")
+    name = auth.clean_name(q.name); here, anywhere = tag("login", name, request=request), tag("name", name)
+    if st.tried_too_often(here, 10, 900) or st.tried_too_often(anywhere, 60, 900): raise HTTPException(429, "Too many tries. Wait 15 minutes.")
     u = st.user(name)
     if not auth.password_ok(q.password[:200], u and u["password"]): raise HTTPException(401, "Wrong username or password.")
-    _logins.clear(key); _names.clear(name)
+    st.forget_tries(here, anywhere)
     return let_in(request, response, u["id"], name)
 
 
@@ -143,12 +147,11 @@ class one_at_a_time:
     def __init__(self, key): self.key = key
 
     def __enter__(self):
-        with _busy_lock:
-            if self.key in _busy: raise HTTPException(409, "Still working on your last request.")
-            _busy.add(self.key)
+        self.ticket = st.start(self.key)
+        if not self.ticket: raise HTTPException(409, "Still working on your last request.")
 
     def __exit__(self, *a):
-        with _busy_lock: _busy.discard(self.key)
+        st.finish(self.key, self.ticket)
 
 
 def guard(did, extra_inr, sid):

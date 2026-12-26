@@ -12,3 +12,4 @@ samples/
 data-mock/
 shots/
 notes/
+.vercel/

@@ -3,8 +3,6 @@ cookie only as a hash, so a copy of the database lets nobody in."""
 import hashlib
 import hmac
 import secrets
-import threading
-import time
 import unicodedata
 
 DAYS = 30
@@ -33,20 +31,3 @@ def password_ok(password, stored):
 
 
 def token_hash(token): return hashlib.sha256(token.encode()).hexdigest()
-
-
-class Tries:
-    """At most `most` attempts per key in `window` seconds."""
-    def __init__(self, most, window): self.most, self.window, self.seen, self.lock = most, window, {}, threading.Lock()
-
-    def blocked(self, key):
-        with self.lock:
-            now = time.time()
-            if len(self.seen) > 5000: self.seen = {k: v for k, v in self.seen.items() if v[-1] > now - self.window}
-            recent = [t for t in self.seen.get(key, []) if t > now - self.window]
-            if len(recent) >= self.most: return True
-            self.seen[key] = recent + [now]
-            return False
-
-    def clear(self, key):
-        with self.lock: self.seen.pop(key, None)

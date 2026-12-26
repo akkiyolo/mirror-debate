@@ -267,3 +267,14 @@ def test_work_from_before_accounts_is_kept(client):
     old = "ab" * 16; did = S.st.add_debate(None, "old topic", "for", "hindi", 3, "sharp", True, old)
     c = TestClient(S.app, cookies={"mirror_sid": old}); c.post("/api/auth/signup", json=dict(name="meena", password="long enough"))
     assert [d["id"] for d in c.get("/api/debates").json()] == [did]
+
+
+def test_two_servers_share_work_and_limits(client):
+    """Two copies of the server see each other's work in progress, as they must on Vercel."""
+    c, mock, S = client
+    d = debate(c); url = f"/api/debates/{d['id']}/text-turn"; n = len(mock.calls)
+    ticket = S.st.start(d["id"])                                     # another copy is answering this debate
+    assert S.st.start(d["id"]) is None and c.post(url, json=dict(text="my point")).status_code == 409 and len(mock.calls) == n
+    S.st.finish(d["id"], ticket - 1); assert S.st.start(d["id"]) is None       # only the holder can let go
+    S.st.finish(d["id"], ticket); assert c.post(url, json=dict(text="my point")).status_code == 200
+    S.st.start("crashed", -1); assert S.st.start("crashed")          # a dead holder does not block for ever

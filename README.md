@@ -43,9 +43,15 @@ python -m uvicorn mirror.server:app --port 8010
 Open http://127.0.0.1:8010. With `MIRROR_MOCK=1` nothing is sent to Sarvam, and every transcript, reply and
 score is fake and labelled MOCK. Tests: `pip install pytest httpx`, then `python -m pytest`.
 
-To deploy, use the `Dockerfile` and set `SARVAM_API_KEY` as a secret on the host. Browsers allow the
-microphone only over HTTPS. Set `DATABASE_URL` to a Postgres address: accounts, debates and clips are
-kept there. Without it everything goes to one SQLite file in `data/`. Keep one server process.
+### Put it online
+
+**Vercel:** import this repository and set two secrets, `SARVAM_API_KEY` and `DATABASE_URL` (any Postgres address
+that is reachable from outside). `vercel.json` does the rest: the page comes from the CDN and `/api` runs as one Python function in
+Oregon. Change `regions` if your database is elsewhere.
+
+**Any Docker host:** use the `Dockerfile` with the same two secrets. Browsers allow the microphone only over HTTPS.
+
+With `DATABASE_URL`, accounts, debates and clips live in Postgres. Without it everything goes to one SQLite file in `data/`.
 
 ## Voice, privacy and cost
 
