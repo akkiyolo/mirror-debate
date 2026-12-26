@@ -132,7 +132,9 @@ def say(did, sid, voice, text, language, path):
 
 def hear(did, sid, data, seconds, language):
     mode, t = "codemix" if language == "hinglish" else "transcribe", time.time()
-    text = " ".join(errors(lambda: api().transcribe(p, D.LANGS[language], mode)).strip() for p in split_wav(data)).strip()
+    with ThreadPoolExecutor(3) as pool:                  # a long turn is cut in pieces; they are heard side by side
+        text = " ".join(x.strip() for x in errors(lambda: list(pool.map(
+            lambda p: api().transcribe(p, D.LANGS[language], mode), split_wav(data))))).strip()
     st.log_call(did, "stt", seconds, seconds / 60 * D.INR_PER_STT_MIN, api().is_mock, sid, int((time.time() - t) * 1000))
     if not text: raise HTTPException(400, "We could not hear any words. Try again, closer to the mic.")
     return text

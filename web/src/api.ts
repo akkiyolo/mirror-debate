@@ -16,7 +16,12 @@ export type Debate = {
 export type Voice = { id: string; name: string; language: string; seconds: number; deleted: boolean; is_mock: boolean }
 
 async function handle<T>(r: Response): Promise<T> {
-  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || `${r.status} ${r.statusText}`)
+  if (!r.ok) {
+    const { detail } = await r.json().catch(() => ({ detail: '' }))
+    // a 422 carries a list: the page and the server do not agree on the request, usually after an update
+    throw new Error(typeof detail === 'string' && detail ? detail : r.status === 422
+      ? 'The app was updated. Restart the server and refresh this page.' : `${r.status} ${r.statusText}`)
+  }
   return r.json()
 }
 export const get = <T,>(p: string) => fetch(p).then((r) => handle<T>(r))
