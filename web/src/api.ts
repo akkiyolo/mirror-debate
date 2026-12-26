@@ -1,14 +1,17 @@
-export type Turn = { id: number; n: number; who: 'user' | 'opponent'; text: string; seconds: number | null; audio: string | null }
+export type Turn = { id: number; n: number; who: 'user' | 'opponent'; text: string; seconds: number | null; audio: string | null; wait_ms: number | null }
+export type Skill = 'clarity' | 'evidence' | 'rebuttal' | 'logic'
+export const SKILLS: Record<Skill, string> = { clarity: 'Clarity', evidence: 'Evidence', rebuttal: 'Rebuttal', logic: 'Logic' }
+export type Drill = { moment: number; said: string; before: number; after: number; feedback: string }
 export type Coach = {
-  scores: Record<'clarity' | 'evidence' | 'rebuttal' | 'logic', number>
+  scores: Record<Skill, number>
   verdict: string; winner: 'user' | 'opponent' | 'draw'
-  moments: { turn: number; quote: string; tag: string; better: string }[]
+  moments: { turn: number; quote: string; tag: string; why?: string; better: string }[]
   practise: string[]; judged_by: string
 }
 export type Debate = {
   id: string; topic: string; side: 'for' | 'against'; language: string; rounds: number; difficulty: string
   status: 'live' | 'done'; is_mock: boolean; round: number; coach: Coach | null; spent_inr: number
-  pace_wpm: number | null; turns: Turn[]
+  pace_wpm: number | null; turns: Turn[]; focus: Skill | null; voice_live: boolean; drills: Drill[]
 }
 export type Voice = { id: string; name: string; language: string; seconds: number; deleted: boolean; is_mock: boolean }
 

@@ -164,3 +164,19 @@ h2.h { font-family: var(--display); font-weight: 400; font-size: 32px; margin: 0
   .card { padding: 20px; }
   .btn.cta { width: 100%; font-size: 24px; }
 }
+
+/* recorder, drills, progress */
+.micrec { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.micrec .bars { width: 180px; height: 44px; }
+.script { margin: 0; max-width: 640px; font-size: 18px; line-height: 1.6; color: var(--amber-ink); }
+.better { background: var(--s2); }
+.btn.cyanbtn { background: var(--cyan); color: var(--on-cyan); border-color: var(--cyan); }
+.result { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: center; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line2); }
+.ba { font-family: var(--display); font-size: 52px; line-height: 1; display: flex; gap: 12px; align-items: center; color: var(--muted); }
+.ba em { font-style: normal; font-family: var(--sans); font-size: 26px; }
+.ba .up { color: var(--ok); }
+.ba .same { color: var(--amber); }
+.prog { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+.spark { display: flex; align-items: flex-end; gap: 4px; height: 56px; margin-top: 10px; border-bottom: 1px solid var(--line2); }
+.spark i { flex: 0 1 22px; background: var(--amber); border-radius: 3px 3px 0 0; opacity: .5; }
+.spark i:last-child { opacity: 1; }

@@ -8,6 +8,8 @@ import time
 
 API = "https://api.sarvam.ai"
 RETRY = (429, 500, 502, 503, 504)
+# About 1 in 8 connections hangs until the system gives up after 21 s; good ones take under 0.1 s.
+CONNECT_SEC = 2.5
 log = logging.getLogger("uvicorn.error")
 
 
@@ -29,23 +31,28 @@ def unwrap(j):
 class Sarvam:
     name, is_mock = "sarvam", False
 
-    def __init__(self, chat_model="sarvam-105b-conversations", stt_model="saaras:v4"):
+    def __init__(self, chat_model="sarvam-105b-conversations", judge_model="sarvam-105b", stt_model="saaras:v4"):
         import requests
         key = os.environ.get("SARVAM_API_KEY")
         if not key: raise RuntimeError("SARVAM_API_KEY is not set on the server")
         self.s = requests.Session()
         self.s.headers["api-subscription-key"] = key
-        self.chat_model, self.stt_model = chat_model, stt_model
+        self.chat_model, self.judge_model, self.stt_model = chat_model, judge_model, stt_model
 
-    def _req(self, method, path, tries=3, timeout=30, **kw):
+    def _req(self, method, path, tries=4, timeout=30, **kw):
+        from requests import ConnectTimeout
         r = None
         for k in range(tries):
             try:
-                r = self.s.request(method, API + path, timeout=timeout, **kw)
+                r = self.s.request(method, API + path, timeout=(CONNECT_SEC, timeout), **kw)
+            except ConnectTimeout:
+                # nothing was sent, so trying again at once is safe and costs nothing
+                log.warning("sarvam %s: connection timed out, attempt %d", path, k + 1)
+                if k == tries - 1: raise ApiError(f"{path}: could not connect") from None
+                continue
             except OSError as e:
-                if k == tries - 1: raise ApiError(f"{path}: network error {type(e).__name__}") from None
-                log.warning("sarvam %s: %s, attempt %d", path, type(e).__name__, k + 1)
-                time.sleep(2 ** k); continue
+                # the request may have been carried out, so sending it again could charge twice
+                raise ApiError(f"{path}: network error {type(e).__name__}") from None
             if r.status_code in (200, 201): return unwrap(r.json() if r.content else {})
             if r.status_code == 402: raise OutOfCredits(f"{path}: out of credits")
             if r.status_code not in RETRY: raise ApiError(f"{path} -> {r.status_code}: {r.text[:300]}")
@@ -79,8 +86,10 @@ class Sarvam:
         return j["transcript"]
 
     # ---- chat
-    def chat(self, messages, max_tokens=600, temperature=0.7):
-        j = self._req("POST", "/v2/chat/completions", json=dict(model=self.chat_model, messages=messages,
+    def chat(self, messages, max_tokens=600, temperature=0.7, judge=False):
+        """judge=True uses the reasoning model: slower (about 13 s), but its scores repeat from run to run."""
+        j = self._req("POST", "/v2/chat/completions", timeout=60 if judge else 30,
+                      json=dict(model=self.judge_model if judge else self.chat_model, messages=messages,
                                                                max_tokens=max_tokens, temperature=temperature))
         return clean_reply(j["choices"][0]["message"]["content"] or "")
 

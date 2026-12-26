@@ -1,0 +1,12 @@
+.env
+*.env
+.git
+samples
+data
+data-mock
+shots
+notes
+**/node_modules
+**/dist
+**/__pycache__
+stitch_mirror_debate_app

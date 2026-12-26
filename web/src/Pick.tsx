@@ -31,7 +31,7 @@ export default function Pick({ go }: { go: (h: string) => void }) {
   const voice = savedVoice()
 
   if (!voice) return (
-    <div className="page"><div className="empty">Create your mirror first: upload a short sample of your voice.
+    <div className="page"><div className="empty">Create your mirror first: record a short sample of your voice.
       <div style={{ marginTop: 16 }}><a className="btn primary" href="#/setup">Create my mirror</a></div></div></div>
   )
 

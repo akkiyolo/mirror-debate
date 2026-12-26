@@ -11,6 +11,7 @@ import secrets
 import shutil
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
@@ -105,13 +106,14 @@ def guard(did, extra_inr, sid):
 
 def ask(did, sid, msgs, **kw):
     t = time.time(); text = errors(lambda: api().chat(msgs, **kw))
-    st.log_call(did, "chat", len(text), D.chat_cost(msgs, text), api().is_mock, sid, int((time.time() - t) * 1000))
+    st.log_call(did, "chat", len(text), D.chat_cost(msgs, text, kw["max_tokens"] if kw.get("judge") else 0), api().is_mock, sid, int((time.time() - t) * 1000))
     return text
 
 
 def ask_json(did, sid, msgs, parse, **kw):
-    """Ask for JSON; if it cannot be read, ask once more."""
-    for _ in range(2):
+    """Ask for JSON; if it cannot be read, ask once more, with the fast model."""
+    for again in (False, True):
+        if again: kw["judge"] = False
         try:
             return parse(ask(did, sid, msgs, **kw))
         except (ValueError, TypeError, KeyError):
@@ -334,8 +336,14 @@ def coach(did: str, sid: str = Depends(session)):
         if d["coach"]: return state(did, sid)
         turns = st.turns(did)
         if not turns: raise HTTPException(400, "Say at least one thing first.")
-        guard(did, 0.2, sid)
-        c = ask_json(did, sid, D.coach_messages(d, turns), lambda t: D.parse_coach(t, turns), max_tokens=2000, temperature=0.2)
+        guard(did, 0.4, sid)
+        c = ask_json(did, sid, D.coach_messages(d, turns), lambda t: D.parse_coach(t, turns), max_tokens=8000,
+                     temperature=0.2, judge=True)
+        weak = [m for m in c["moments"] if "strong" not in m["tag"].lower()]
+        if weak:
+            with ThreadPoolExecutor(len(weak)) as pool:
+                for m, line in zip(weak, pool.map(lambda m: ask(did, sid, D.rewrite_messages(d, m), temperature=0.4), weak)):
+                    m["better"] = D.trim(line, 280)
         c["judged_by"] = "MOCK" if api().is_mock else "Sarvam 105B (AI judge)"
         st.set_debate(did, coach=c, status="done")
         return state(did, sid)
@@ -351,7 +359,7 @@ def moment_of(did, i, sid):
 @app.post("/api/debates/{did}/moments/{i}/say")
 def say_better(did: str, i: int, sid: str = Depends(session)):
     """The improved line, spoken in the user's own voice. Made once, then replayed."""
-    with one_at_a_time(did):
+    with one_at_a_time(f"say {did} {i}"):
         d, m = moment_of(did, i, sid)
         if not m["better"]: raise HTTPException(400, "There is no better line for this one.")
         f = better_file(did, i)
@@ -372,7 +380,7 @@ def better_audio(did: str, i: int, sid: str = Depends(session)):
 @app.post("/api/debates/{did}/moments/{i}/drill")
 def drill(did: str, i: int, file: UploadFile | None = File(None), text: str = Form(""), sid: str = Depends(session)):
     """The user says the weak line again; the coach scores both attempts."""
-    with one_at_a_time(did):
+    with one_at_a_time(f"drill {did} {i}"):
         d, m = moment_of(did, i, sid)
         said = text.strip()[:1000]
         if file:
@@ -381,7 +389,9 @@ def drill(did: str, i: int, file: UploadFile | None = File(None), text: str = Fo
             said = hear(did, sid, data, secs, d["language"])
         elif len(said) < 2: raise HTTPException(400, "Say or type your new version.")
         guard(did, 0.05, sid)
-        r = ask_json(did, sid, D.drill_messages(d, m, said), D.parse_drill, max_tokens=400, temperature=0.2)
+        first = next((x["before"] for x in st.drills(did) if x["moment"] == i), None)
+        r = ask_json(did, sid, D.drill_messages(d, m, said, first), D.parse_drill, max_tokens=500, temperature=0.2)
+        if first is not None: r["before"] = first           # the first attempt keeps one score across tries
         st.add_drill(did, i, said, **r)
         return state(did, sid)
 

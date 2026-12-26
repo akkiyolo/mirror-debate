@@ -90,8 +90,8 @@ def test_trim_and_coach_parse():
     long = "यह पहला वाक्य है। " * 60
     t = D.trim(long); assert len(t) <= D.REPLY_CHARS and t.endswith("।")
     turns = [dict(n=1, who="user", text="a q, b"), dict(n=2, who="opponent", text="only the opponent")]
-    j = D.parse_coach('noise {"scores":{"clarity":12,"evidence":"7","rebuttal":3,"logic":-1},"winner":"x","moments":[{"turn":9,"quote":"Q b"},{"turn":1,"quote":"only the opponent"},{"quote":"never said"}],"practise":["a","b","c","d"]} tail', turns)
-    assert [(m["turn"], m["quote"]) for m in j["moments"]] == [(1, "Q b")]      # invented quotes are dropped
+    j = D.parse_coach('noise {"scores":{"clarity":12,"evidence":"7","rebuttal":3,"logic":-1},"winner":"x","moments":[{"turn":9,"quote":"Q b"},{"turn":1,"quote":"only the opponent"},{"quote":"never said"},"{\\"turn\\":1,\\"quote\\":\\"a q\\"}"],"practise":["a","b","c","d"]} tail', turns)
+    assert [(m["turn"], m["quote"]) for m in j["moments"]] == [(1, "Q b"), (1, "a q")]      # invented quotes are dropped
     assert j["scores"] == dict(clarity=10, evidence=7, rebuttal=3, logic=0) and j["winner"] == "draw" and len(j["practise"]) == 3
 
 
@@ -140,6 +140,9 @@ def test_drill_better_line_focus_and_delete_removes_clips(client):
     assert c.get(a).status_code == 200
     r = c.post(url + "/moments/0/drill", files={"file": ("t.wav", tone_wav(2), "audio/wav")}).json()
     assert (r["drills"][0]["before"], r["drills"][0]["after"]) == (4, 6)
+    chat = mock.chat; mock.chat = lambda *a, **k: '{"before": 9, "after": 7, "feedback": "x"}'
+    r = c.post(url + "/moments/0/drill", data={"text": "a second try"}).json()["drills"]; mock.chat = chat
+    assert [(x["before"], x["after"]) for x in r] == [(4, 6), (4, 7)]            # the first attempt's score is fixed
     assert c.post(url + "/moments/5/say").status_code == 404
     nd = c.post("/api/debates", json=dict(voice_id=c.get("/api/voice").json()["id"], topic="next one")).json()
     assert nd["focus"] == "clarity"                                             # lowest score, first on a tie
@@ -154,3 +157,21 @@ def test_session_cap(client):
     S.st.log_call("elsewhere", "clone", 1, D.SESSION_CAP_INR, False, c.cookies["mirror_sid"])
     r = c.post(f"/api/debates/{d['id']}/text-turn", json=dict(text="my point"))
     assert r.status_code == 403 and "session" in r.json()["detail"]
+
+
+def test_hung_connection_is_retried_but_a_lost_answer_is_not(monkeypatch):
+    import requests
+    from mirror.sarvam import ApiError, Sarvam
+    monkeypatch.setenv("SARVAM_API_KEY", "test")
+    s = Sarvam(); seen = []
+    class Ok: status_code, content = 200, b"{}"; json = staticmethod(lambda: {"transcript": "ok"})
+    def flaky(*a, **k):
+        seen.append(k["timeout"])
+        if len(seen) == 1: raise requests.ConnectTimeout()
+        return Ok()
+    s.s.request = flaky
+    assert s.transcribe(b"", "hi-IN") == "ok" and len(seen) == 2 and seen[0][0] < 5
+    def lost(*a, **k): seen.append(1); raise requests.ReadTimeout()
+    s.s.request = lost; n = len(seen)
+    with pytest.raises(ApiError): s.speak("v", "x", "hi-IN")
+    assert len(seen) == n + 1                       # it may have been charged already

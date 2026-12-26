@@ -36,12 +36,13 @@ class MockSarvam:
     def transcribe(self, wav, language, mode="transcribe"):
         self.calls.append("stt"); return "MOCK: यह mock transcript है, असली नहीं।"
 
-    def chat(self, messages, max_tokens=600, temperature=0.7):
+    def chat(self, messages, max_tokens=600, temperature=0.7, judge=False):
         self.calls.append("chat")
         if "said it again" in messages[0]["content"]:
             return json.dumps(dict(before=4, after=6, feedback="MOCK feedback."))
+        if messages[-1]["content"].startswith("My line: "): return "MOCK better line."
         if "debate coach" in messages[0]["content"]:
             return json.dumps(dict(scores=dict(clarity=5, evidence=5, rebuttal=5, logic=5), winner="draw",
-                                   verdict="MOCK verdict.", moments=[dict(turn=1, quote="यह mock transcript है", tag="unclear", why="MOCK reason.", better="MOCK better line.")],
+                                   verdict="MOCK verdict.", moments=[dict(turn=1, quote="यह mock transcript है", tag="unclear", why="MOCK reason.")],
                                    practise=["MOCK tip 1", "MOCK tip 2", "MOCK tip 3"]), ensure_ascii=False)
         return "MOCK: यह mock जवाब है। Real Sarvam से नहीं आया।"

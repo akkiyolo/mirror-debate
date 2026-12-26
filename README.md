@@ -1,29 +1,58 @@
 # Mirror Debate
 
-Practise debating against an AI opponent that speaks in **your own cloned voice**.
-Built for the Sarvam Year-End Hackathon (track: Learn a New Skill).
+**Practise debating against yourself.** Give 15 seconds of your voice. An AI takes the other side of any
+motion and argues back **in your own cloned voice**, in Hindi, English or Hinglish. Then a coach shows you
+your weak lines, lets you *hear yourself* say them better, and scores you when you say them again.
 
-Pipeline: your 5-15 s WAV sample -> Sarvam voice cloning -> each turn: Saaras (speech-to-text)
--> Sarvam 105B (the opponent's argument) -> your cloned voice speaks it. After the debate,
-Sarvam 105B acts as a coach and scores your arguments.
+Built for the Sarvam Year-End Hackathon. Track: **Learn a New Skill**.
 
-Status: works end to end in mock mode; the real cloned-voice run is being tested. Desktop browser only.
+## How you learn
+
+1. **Debate.** Speak (or type) 3, 5 or 7 rounds. The opponent answers your last point first.
+2. **Coach.** Scores for clarity, evidence, rebuttal and logic, with exact quotes from what you said.
+3. **Hear it better.** Each weak line is rewritten for your side and played in your own voice.
+4. **Say it again.** Record a new version and see the score before and after.
+5. **Next debate.** The opponent presses on the skill you scored lowest in.
+
+## What runs it: all Sarvam
+
+| Step | Sarvam product |
+|---|---|
+| Your speech to text (code-mixed Hinglish) | Saaras `saaras:v4` |
+| The opponent, the rewritten lines, the drill score | `sarvam-105b-conversations` |
+| The scorecard | `sarvam-105b` (slower; its scores repeated between runs when we compared the two) |
+| Your voice | Voice cloning, `/voices/create` and `/voices/clone` |
 
 ## Run it
 
-Needs Python 3.10+ and Node 20.
+Needs Python 3.10+, Node 20 and a Sarvam API key. Desktop browser.
 
 ```
 pip install -r requirements.txt
 cd web && npm install && npm run build && cd ..
-echo SARVAM_API_KEY=your-key > .env
+```
+
+Create a file `.env` with one line, `SARVAM_API_KEY=your-key`, then:
+
+```
 python -m uvicorn mirror.server:app --port 8010
 ```
 
-Open http://127.0.0.1:8010. To try it without a key or credits, set `MIRROR_MOCK=1`
-(nothing is sent to Sarvam; every transcript, reply and score is fake and labelled MOCK).
+Open http://127.0.0.1:8010. With `MIRROR_MOCK=1` nothing is sent to Sarvam, and every transcript, reply and
+score is fake and labelled MOCK. Tests: `pip install pytest httpx`, then `python -m pytest`.
 
-Spending caps: `MIRROR_DEBATE_CAP_INR` (default 20 per debate). Tests: `python -m pytest`.
+To deploy, use the `Dockerfile` and set `SARVAM_API_KEY` as a secret on the host. Browsers allow the
+microphone only over HTTPS. Keep one server process, and mount a disk at `/app/data` to keep past debates.
 
-Rules the app keeps: it clones only a voice the user confirms is their own, the API key stays
-on the server, every debate has a spending cap, and anything from the mock is labelled MOCK.
+## Voice, privacy and cost
+
+- It clones a voice only after you confirm it is your own. The sample goes to Sarvam and is not saved here.
+- Your voice, debates and clips are visible only to the browser that made them.
+- **Delete my voice** removes the clone at Sarvam and every clip spoken in it.
+- The API key stays on the server. Estimated spending is capped per debate (₹20), per browser session (₹40)
+  and for the whole app (₹300): `MIRROR_DEBATE_CAP_INR`, `MIRROR_SESSION_CAP_INR`, `MIRROR_TOTAL_CAP_INR`.
+
+## Limits
+
+Scores are one AI's opinion, useful for practice and not a measurement. Speech recognition can mishear a name
+or a word, and the coach only sees what was transcribed.

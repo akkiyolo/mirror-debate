@@ -66,7 +66,8 @@ export function playWithLevels(url: string, onEnd: () => void) {
   const ctx = new AudioContext()
   const src = ctx.createMediaElementSource(a), an = ctx.createAnalyser(); an.fftSize = 1024
   src.connect(an); an.connect(ctx.destination)
-  const end = () => { ctx.close(); onEnd() }
+  let over = false
+  const end = () => { if (over) return; over = true; ctx.close(); onEnd() }
   a.onended = end; a.onerror = end
   a.play().catch(end)
   return { level: () => levelsFrom(an), stop: () => { a.pause(); end() } }
@@ -74,10 +75,8 @@ export function playWithLevels(url: string, onEnd: () => void) {
 
 export async function inspectWav(file: File) {
   const buf = await file.arrayBuffer()
-  const head = new DataView(buf.slice(0, 12))
   const isWav = buf.byteLength > 12 && String.fromCharCode(...new Uint8Array(buf.slice(0, 4))) === 'RIFF'
     && String.fromCharCode(...new Uint8Array(buf.slice(8, 12))) === 'WAVE'
-  void head
   if (!isWav) return { ok: false as const, error: 'Not a WAV file. Export your recording as WAV.' }
   const ctx = new AudioContext()
   try {
@@ -85,7 +84,7 @@ export async function inspectWav(file: File) {
     const ch = audio.getChannelData(0), bars = 48, step = Math.floor(ch.length / bars), env: number[] = []
     for (let b = 0; b < bars; b++) { let m = 0; for (let i = b * step; i < (b + 1) * step; i += 8) m = Math.max(m, Math.abs(ch[i])); env.push(m) }
     const peak = Math.max(...env, 1e-6)
-    return { ok: true as const, seconds: audio.duration, rate: audio.sampleRate, bytes: file.size, env: env.map((x) => x / peak) }
+    return { ok: true as const, seconds: audio.duration, rate: new DataView(buf).getUint32(24, true), bytes: file.size, env: env.map((x) => x / peak) }
   } catch {
     return { ok: false as const, error: 'This WAV could not be read. Try exporting it again as PCM WAV.' }
   } finally { ctx.close() }

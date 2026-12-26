@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { get, post, postForm, turnSeconds, type Debate } from './api'
+import { get, post, postForm, SKILLS, turnSeconds, type Debate } from './api'
 import { playWithLevels, startRecording, type Recorder } from './audio'
 import Bars from './Bars'
 
@@ -22,6 +22,7 @@ export default function Stage({ id, go }: { id: string; go: (h: string) => void 
   const [mirLv, setMirLv] = useState<number[] | null>(null)
   const [err, setErr] = useState('')
   const [typed, setTyped] = useState('')
+  const [unsent, setUnsent] = useState<Blob | null>(null)      // a recorded turn the server could not answer
   const rec = useRef<Recorder | null>(null)
   const player = useRef<{ stop: () => void; level: () => number[] } | null>(null)
   const raf = useRef(0)
@@ -51,13 +52,15 @@ export default function Stage({ id, go }: { id: string; go: (h: string) => void 
 
   const after = (nd: Debate) => {
     setD(nd)
+    // the coach starts reading while the opponent is still speaking
+    if (nd.status === 'done') post(`/api/debates/${id}/coach`).catch(() => {})
     const last = nd.turns[nd.turns.length - 1]
     if (last?.who === 'opponent' && last.audio) speak(last.audio)
     else setPhase('idle')
   }
 
   const startRec = async () => {
-    setErr('')
+    setErr(''); setUnsent(null)
     try {
       rec.current = await startRecording()
       startedAt.current = performance.now(); setLeft(limit); setPhase('recording')
@@ -72,11 +75,29 @@ export default function Stage({ id, go }: { id: string; go: (h: string) => void 
     rec.current = null; cancelAnimationFrame(raf.current); setYouLv(null); setPhase('thinking')
     const { wav, seconds } = await r.stop()
     if (seconds < 0.6) { setPhase('idle'); setErr('That was too short. Tap the mic and speak.'); return }
+    setLeft(limit); send(wav)
+  }
+
+  const send = async (wav: Blob) => {
+    setPhase('thinking'); setErr(''); setUnsent(null)
     const f = new FormData(); f.append('file', wav, 'turn.wav')
     try { after(await postForm<Debate>(`/api/debates/${id}/turn`, f)) }
-    catch (e) { setErr((e as Error).message); setPhase('idle') }
-    setLeft(limit)
+    catch (e) { setErr((e as Error).message); setUnsent(wav); setPhase('idle') }
   }
+
+  // Space bar = the mic button, unless you are typing or on another control
+  const space = useRef(() => {})
+  space.current = () => {
+    if (phase === 'recording') stopRec()
+    else if (phase === 'idle' && d?.status === 'live') startRec()
+  }
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' || e.repeat || (e.target as HTMLElement).closest('input, button, a')) return
+      e.preventDefault(); space.current()
+    }
+    addEventListener('keydown', f); return () => removeEventListener('keydown', f)
+  }, [])
 
   const sendTyped = async () => {
     const t = typed.trim(); if (!t) return
@@ -98,13 +119,15 @@ export default function Stage({ id, go }: { id: string; go: (h: string) => void 
   const done = d.status === 'done'
   const youSide = d.side === 'for' ? 'FOR' : 'AGAINST', mirSide = d.side === 'for' ? 'AGAINST' : 'FOR'
   const label = { idle: done ? 'debate over' : 'your turn', recording: 'listening…', thinking: 'thinking…', speaking: 'speaking…' }[phase]
+  const lastWait = [...d.turns].reverse().find((t) => t.wait_ms)?.wait_ms
   const lastUser = [...d.turns].reverse().find((t) => t.who === 'user')
 
   return (
     <div className="page wide">
       <div className="stagebar">
         <div className="row"><span className="pill">Round {Math.min(d.round + (done ? 0 : 1), d.rounds)} of {d.rounds}</span>
-          <span className="pill">{d.difficulty}</span></div>
+          <span className="pill">{d.difficulty}</span>
+          {d.focus && <span className="pill live" style={{ color: 'var(--amber)' }}>Pressing your {SKILLS[d.focus].toLowerCase()}</span>}</div>
         <div className="motion"><div className="k">LIVE MOTION · {d.language.toUpperCase()}</div><div className="t">{d.topic}</div></div>
         <div className={`timer ${phase === 'recording' && left <= 10 ? 'low' : ''}`} aria-label="Time left in your turn">
           <span style={{ width: 10, height: 10, borderRadius: '50%', background: phase === 'recording' ? '#FFB347' : '#4A454E' }} />{fmt(left)}
@@ -127,7 +150,7 @@ export default function Stage({ id, go }: { id: string; go: (h: string) => void 
             </svg>
             {phase === 'recording' ? 'TAP TO SEND' : 'TAP TO SPEAK'}
           </button>
-          <div className="note" style={{ textAlign: 'center' }}>Up to {limit} s per turn</div>
+          <div className="note" style={{ textAlign: 'center' }}>Up to {limit} s per turn · or press Space</div>
           <div style={{ marginBottom: 'auto' }} />
           <div className="foot"><span style={{ color: 'var(--amber)' }}>{done ? 'Debate over' : phase === 'recording' ? 'Your turn' : 'Ready'}</span>
             <span className="mono note">{d.pace_wpm ? `${d.pace_wpm} words/min` : lastUser ? '' : 'pace: after your first turn'}</span></div>
@@ -154,7 +177,8 @@ export default function Stage({ id, go }: { id: string; go: (h: string) => void 
               <button className="btn" onClick={sendTyped} disabled={phase !== 'idle' || !typed.trim()}>Send</button>
             </div>
           )}
-          {err && <div className="err" role="alert" style={{ position: 'relative', zIndex: 1 }}>{err}</div>}
+          {err && <div className="err" role="alert" style={{ position: 'relative', zIndex: 1 }}>{err}
+            {unsent && <> Your round is safe. <button className="btn" style={{ minHeight: 36 }} onClick={() => send(unsent)}>Send again</button></>}</div>}
           <div className="controls">
             {done ? <button className="btn primary" onClick={finish}>See your coach report</button>
               : <button className="btn danger" onClick={finish} disabled={d.round === 0}>End debate</button>}
@@ -173,7 +197,7 @@ export default function Stage({ id, go }: { id: string; go: (h: string) => void 
             <span className="pill ok">{phase === 'speaking' ? 'Speaking in your voice' : phase === 'thinking' ? 'Preparing a rebuttal…' : 'Speaks in your cloned voice'}</span>
           </div>
           <div style={{ marginBottom: 'auto' }} />
-          <div className="foot"><span className="note">Sarvam 105B argues · your voice speaks</span>
+          <div className="foot"><span className="note">Sarvam 105B argues · your voice speaks{lastWait ? ` · answered in ${(lastWait / 1000).toFixed(1)} s` : ''}</span>
             <span style={{ color: 'var(--cyan)' }}>{phase === 'speaking' ? 'On air' : 'Standing by'}</span></div>
         </section>
       </div>

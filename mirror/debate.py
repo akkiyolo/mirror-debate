@@ -67,12 +67,10 @@ def coach_messages(d, turns):
            "\"winner\": \"user\" | \"opponent\" | \"draw\", "
            "\"moments\": 2 to 4 items, each on a different line, [{\"turn\": n, \"quote\": short exact quote copied from a USER turn, "
            "\"tag\": \"strong point\" | \"no evidence\" | \"fallacy: <name>\" | \"ignored rebuttal\" | \"unclear\", "
-           "\"why\": one short sentence on what works or is missing, "
-           "\"better\": the line itself rewritten the way the user should SAY it in the debate: first person, "
-           "for the user's own side, ready to read aloud, under 200 characters, no advice and no invented statistics}], "
+           "\"why\": one short sentence on what works or is missing}], "
            "\"practise\": [three short tips]. "
-           f"Write \"better\" like this: {SCRIPT[d['language']]} "
-           "Be specific and honest; quote the user exactly.")
+           f"Write verdict, why and practise in the user's language. {SCRIPT[d['language']]} "
+           "Be specific and honest; quote the user exactly, never the opponent.")
     user = f"Motion: {d['topic']}\nUser side: {d['side'].upper()}\nLanguage: {d['language']}\n\n" + "\n".join(lines)
     return [dict(role="system", content=sys), dict(role="user", content=user)]
 
@@ -101,25 +99,42 @@ def parse_coach(text, turns):
     said = [(t["n"], _plain(t["text"])) for t in turns if t["who"] == "user"]
     moments, seen = [], set()
     for x in j.get("moments") or []:
+        if isinstance(x, str):                 # 105B sometimes sends each moment as a JSON string
+            try: x = json.loads(x)
+            except ValueError: continue
         q = _plain(str(x.get("quote") or "")) if isinstance(x, dict) else ""
         n = next((n for n, t in said if q and q in t), None)
         if n is None or q in seen: continue
         seen.add(q)
         moments.append(dict(turn=n, quote=str(x["quote"]).strip().strip('"'), tag=str(x.get("tag") or "unclear"),
-                            why=str(x.get("why") or ""), better=trim(str(x.get("better") or ""), 260)))
+                            why=str(x.get("why") or ""), better=""))
     return dict(scores={k: _score(s[k]) for k in COACH_KEYS}, moments=moments[:5],
                 practise=[str(x) for x in j.get("practise") or []][:3], verdict=str(j.get("verdict", "")),
                 winner=j.get("winner") if j.get("winner") in ("user", "opponent", "draw") else "draw")
 
 
-def drill_messages(d, moment, said):
+def rewrite_messages(d, m):
+    """One weak line, rewritten to say aloud. The opponent's words are left out on purpose: with them in the
+    prompt the model drifted into arguing the opponent's side."""
+    yes = d["side"] == "for"
+    sys = (f"You are a debater. Motion: \"{d['topic']}\". Your position: {'YES, you SUPPORT it' if yes else 'NO, you OPPOSE it'}. "
+           "You will get a line you said earlier and what was weak about it. Say the same idea again, stronger: one clear claim "
+           f"that {'supports' if yes else 'opposes'} the motion, then one everyday example that proves YOUR claim. "
+           "Never say anything that helps the other side. No statistics and no made-up personal stories: say 'imagine' or 'jaise' instead. Two short spoken sentences, at most 220 characters, "
+           f"and nothing else. {SCRIPT[d['language']]}")
+    return [dict(role="system", content=sys),
+            dict(role="user", content=f"My line: {m['quote']}\nWhat was weak: {m['tag']}. {m['why']}")]
+
+
+def drill_messages(d, moment, said, before=None):
     sys = ("You are a debate coach. A learner said a line in a debate, got feedback, and has now said it again. "
            "Score both attempts for this debate on the same strict 0-10 scale: clear claim, a reason or example, "
            "and fit with their side. If the new attempt is not better, or is off topic, say so and score it that way. "
            "Return strict JSON only: {\"before\": 0-10, \"after\": 0-10, "
-           "\"feedback\": one or two short sentences to the learner, naming what improved and the next fix}.")
+           "\"feedback\": one or two short sentences to the learner, naming what improved and the next fix}. "
+           f"Write the feedback in the learner's language. {SCRIPT[d['language']]}")
     user = (f"Motion: {d['topic']}\nLearner's side: {d['side'].upper()}\nCoach's note: {moment['tag']}. {moment.get('why', '')}\n"
-            f"FIRST ATTEMPT: {moment['quote']}\nNEW ATTEMPT: {said}")
+            f"FIRST ATTEMPT{f' (already scored {before})' if before is not None else ''}: {moment['quote']}\nNEW ATTEMPT: {said}")
     return [dict(role="system", content=sys), dict(role="user", content=user)]
 
 
@@ -128,7 +143,8 @@ def parse_drill(text):
     return dict(before=_score(j["before"]), after=_score(j["after"]), feedback=str(j.get("feedback", "")))
 
 
-def chat_cost(messages, reply):
+def chat_cost(messages, reply, extra=0):
     chars_in = sum(len(m["content"]) for m in messages)
     # ~3 characters per token for mixed Hindi/English is a safe over-estimate of tokens
-    return chars_in / 3 / 1e6 * INR_PER_M_IN + len(reply) / 3 / 1e6 * INR_PER_M_OUT
+    # (the reasoning model's hidden thinking is not in the reply, so `extra` adds room for it)
+    return chars_in / 3 / 1e6 * INR_PER_M_IN + extra * INR_PER_M_OUT / 1e6 + len(reply) / 3 / 1e6 * INR_PER_M_OUT

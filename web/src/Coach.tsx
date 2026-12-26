@@ -1,21 +1,87 @@
-import { useEffect, useState } from 'react'
-import { del, get, post, saveVoice, savedVoice, type Debate } from './api'
+import { useEffect, useRef, useState } from 'react'
+import { del, get, post, postForm, saveVoice, savedVoice, SKILLS as NAMES, type Debate } from './api'
+import Mic from './Mic'
 
-const NAMES = { clarity: 'Clarity', evidence: 'Evidence', rebuttal: 'Rebuttal', logic: 'Logic' } as const
 const tagClass = (t: string) => (/strong/i.test(t) ? 'good' : /fallacy|ignored/i.test(t) ? 'bad' : 'warn')
+
+/** One coached line: hear the better version in your own voice, then say it again and see the change. */
+function Moment({ d, i, onUpdate }: { d: Debate; i: number; onUpdate: (d: Debate) => void }) {
+  const m = d.coach!.moments[i]
+  const tries = d.drills.filter((x) => x.moment === i), last = tries[tries.length - 1]
+  const [busy, setBusy] = useState('')
+  const [err, setErr] = useState('')
+  const [typed, setTyped] = useState('')
+  const player = useRef<HTMLAudioElement | null>(null)
+  useEffect(() => () => player.current?.pause(), [])
+  const strong = /strong/i.test(m.tag)
+
+  const hear = async () => {
+    setBusy('hear'); setErr('')
+    try {
+      const { audio } = await post<{ audio: string }>(`/api/debates/${d.id}/moments/${i}/say`)
+      player.current?.pause(); player.current = new Audio(audio); await player.current.play()
+    } catch (e) { setErr((e as Error).message) } finally { setBusy('') }
+  }
+  const drill = async (part: Blob | string) => {
+    player.current?.pause(); setBusy('drill'); setErr('')
+    const f = new FormData()
+    if (typeof part === 'string') f.append('text', part); else f.append('file', part, 'drill.wav')
+    try { onUpdate(await postForm<Debate>(`/api/debates/${d.id}/moments/${i}/drill`, f)); setTyped('') }
+    catch (e) { setErr((e as Error).message) } finally { setBusy('') }
+  }
+
+  return (
+    <div className="moment">
+      <div className="row between"><span className="mono note">Round {Math.ceil(m.turn / 2)}</span><span className={`tag ${tagClass(m.tag)}`}>{m.tag}</span></div>
+      <div className="deva" style={{ fontSize: 18 }}>“{m.quote}”</div>
+      {m.why && <div className="note deva" style={{ fontSize: 15 }}>{m.why}</div>}
+      {!strong && m.better && (
+        <div className="better">
+          <div className="k">1 · HEAR YOURSELF SAY IT BETTER</div>
+          <div className="deva" style={{ fontSize: 17, marginBottom: 12 }}>“{m.better}”</div>
+          {d.voice_live && <button className="btn cyanbtn" onClick={hear} disabled={!!busy}>{busy === 'hear' ? 'Preparing your voice…' : 'Play in my voice'}</button>}
+        </div>
+      )}
+      {!strong && (
+        <div className="better">
+          <div className="k">2 · NOW YOU SAY IT</div>
+          <div className="row">
+            <Mic max={30} label={tries.length ? 'Try again' : 'Record my new version'} disabled={!!busy} onDone={(w) => drill(w)} />
+            <input className="own deva" style={{ flex: '1 1 180px', width: 'auto', padding: '12px 14px' }} aria-label="Type your new version" placeholder="or type it and press Enter" value={typed}
+              disabled={!!busy} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && typed.trim() && drill(typed)} />
+          </div>
+          {busy === 'drill' && <div className="note" style={{ marginTop: 12 }}>The coach is comparing both versions…</div>}
+          {last && busy !== 'drill' && (
+            <div className="result" aria-live="polite">
+              <div className="ba"><span>{last.before}</span><em>→</em><span className={last.after > last.before ? 'up' : 'same'}>{last.after}</span></div>
+              <div><div className="deva">“{last.said}”</div><div className="note deva" style={{ marginTop: 6 }}>{last.feedback}</div></div>
+            </div>
+          )}
+        </div>
+      )}
+      {err && <div className="err" role="alert">{err}</div>}
+    </div>
+  )
+}
 
 export default function Coach({ id, go }: { id: string; go: (h: string) => void }) {
   const [d, setD] = useState<Debate | null>(null)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const asked = useRef('')
+  const report = () => {
+    setBusy(true); setErr('')
+    const go = () => post<Debate>(`/api/debates/${id}/coach`).then((x) => { setD(x); setBusy(false) }).catch((e: Error) => {
+      if (/^Still working/.test(e.message) && asked.current === id) setTimeout(go, 1500)      // already being written
+      else { setErr(e.message); setBusy(false) }
+    })
+    go()
+  }
 
   useEffect(() => {
     get<Debate>(`/api/debates/${id}`).then((x) => {
       setD(x)
-      if (!x.coach && x.turns.some((t) => t.who === 'user')) {
-        setBusy(true)
-        post<Debate>(`/api/debates/${id}/coach`).then(setD).catch((e) => setErr(e.message)).finally(() => setBusy(false))
-      }
+      if (!x.coach && x.turns.length && asked.current !== id) { asked.current = id; report() }
     }).catch((e) => setErr(e.message))
   }, [id])
 
@@ -47,8 +113,8 @@ export default function Coach({ id, go }: { id: string; go: (h: string) => void 
           <b>{c.winner === 'user' ? 'YOU' : c.winner === 'opponent' ? 'MIRROR YOU' : 'DRAW'}</b>
           <div className="mono note">Your average {avg} / 10</div></div>}
       </section>
-      {busy && <div className="empty">Your coach is reading the debate…</div>}
-      {err && <div className="err" role="alert">{err}</div>}
+      {busy && <div className="empty">Your coach is reading every line of the debate. This takes about 15 seconds.</div>}
+      {err && <div className="err" role="alert">{err} {!c && <button className="btn" onClick={report}>Try again</button>}</div>}
       {!c && !busy && !err && <div className="empty">No report yet: say at least one thing in the debate first.</div>}
       {c && (
         <>
@@ -65,13 +131,7 @@ export default function Coach({ id, go }: { id: string; go: (h: string) => void 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <h2 className="h">YOUR ARGUMENTS</h2>
               {c.moments.length === 0 && <div className="empty">The coach did not single out any moment.</div>}
-              {c.moments.map((m, i) => (
-                <div className="moment" key={i}>
-                  <div className="row between"><span className="mono note">Turn {Math.ceil(m.turn / 2) || m.turn}</span><span className={`tag ${tagClass(m.tag)}`}>{m.tag}</span></div>
-                  <div className="deva" style={{ fontSize: 17 }}>“{m.quote}”</div>
-                  {m.better && <div className="better"><div className="k">TRY SAYING IT LIKE THIS</div><div className="deva">{m.better}</div></div>}
-                </div>
-              ))}
+              {c.moments.map((_, i) => <Moment key={i} d={d} i={i} onUpdate={setD} />)}
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <section className="card"><h2 className="h" style={{ marginBottom: 16 }}>3 THINGS TO PRACTISE</h2>
