@@ -58,3 +58,8 @@ microphone only over HTTPS. Keep one server process, and mount a disk at `/app/d
 
 Scores are one AI's opinion, useful for practice and not a measurement. Speech recognition can mishear a name
 or a word, and the coach only sees what was transcribed.
+
+## Credits
+
+The face is drawn by our own code from MediaPipe's canonical face model (Google, Apache License 2.0, copy in
+`web/src/faceMesh.LICENSE.txt`), a generic face and not a real person. Font: Anek Devanagari (SIL Open Font License).

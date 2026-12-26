@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { get, post, postForm, saveVoice, SKILLS, turnSeconds, type Debate } from './api'
 import { firstSeconds, playWithLevels, startRecording, type Recorder } from './audio'
 import { Arrow } from './Go'
+import Face from './Face'
 
 const LEARN_AT = 12      // seconds of speech after which the voice is cloned, while the user is still talking
 const LEARN_MIN = 6
@@ -13,9 +14,8 @@ function Seam({ you, mir }: { you: number[] | null; mir: number[] | null }) {
   const lv = you ?? mir
   if (!lv) return (      // nobody is speaking: a still, stepped edge
     <div className="seam" aria-hidden="true">
-      <i style={{ left: 'var(--x)', top: '34%', width: '9%', height: '13%', background: 'var(--you)' }} />
-      <i style={{ left: 'var(--x)', top: '47%', width: '4%', height: '7%', background: 'var(--you)' }} />
-      <i style={{ right: 'calc(100% - var(--x))', top: '61%', width: '6%', height: '10%', background: 'var(--mir)' }} />
+      <i style={{ left: 'var(--x)', top: 0, width: '9%', height: '8%', background: 'var(--you)' }} />
+      <i style={{ left: 'var(--x)', top: '8%', width: '4%', height: '6%', background: 'var(--you)' }} />
     </div>
   )
   return (
@@ -167,13 +167,14 @@ export default function Stage({ id, go }: { id: string; go: (h: string) => void 
       </div>
       <div className={`arena ${phase === 'recording' ? 'you-on' : phase === 'speaking' ? 'mir-on' : ''}`}>
         <div className="ground" /><Seam you={youLv} mir={mirLv} />
+        <Face levels={youLv ?? mirLv} turn={phase === 'recording' ? -0.42 : phase === 'speaking' ? 0.42 : undefined} />
         <section className="half you" aria-label="You">
           <div><h2>You</h2><div className="stance">argue {d.side}{d.pace_wpm ? `, ${d.pace_wpm} words a minute` : ''}</div></div>
           <div className="saying">{mine ? mine.text : d.needs_voice ? 'You open. Make your first point: your mirror learns your voice while you talk.' : 'You open. Make your first point.'}</div>
           <div className="end">
-            {err && <div className="err" role="alert" style={{ maxWidth: 560 }}>{err}
+            {err && <div className="err" role="alert" style={{ maxWidth: 430 }}>{err}
               {unsent && <> Your round is safe. <button className="btn sun" onClick={() => send(unsent)}>Send again</button></>}</div>}
-            {done ? <button className="mic x1" style={{ fontSize: 50 }} onClick={finish} disabled={phase === 'thinking'}><span>See your coach</span><Arrow /></button> : <>
+            {done ? <button className="mic x1" style={{ fontSize: 42 }} onClick={finish} disabled={phase === 'thinking'}><span>See your coach</span><Arrow /></button> : <>
               <button className={`mic x1 ${phase === 'recording' ? 'rec' : ''}`} disabled={phase === 'thinking' || phase === 'speaking'}
                 onClick={() => (phase === 'recording' ? stopRec() : startRec())} aria-label={phase === 'recording' ? 'Stop and send your turn' : 'Start speaking'}>
                 <span>{phase === 'recording' ? 'Send' : 'Speak'}</span>
@@ -184,7 +185,7 @@ export default function Stage({ id, go }: { id: string; go: (h: string) => void 
                 <input aria-label="Type your turn instead" placeholder="Or type your turn" value={typed}
                   onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && phase === 'idle' && sendTyped()} disabled={phase !== 'idle'} />
                 <button className="btn" onClick={sendTyped} disabled={phase !== 'idle' || !typed.trim()}>Send</button></div>}
-              <div className="row between" style={{ maxWidth: 560 }}><span className="note">Up to {limit} s. Space bar works too.</span>
+              <div className="row between" style={{ maxWidth: 430 }}><span className="note">Up to {limit} s. Space bar works too.</span>
                 {d.round > 0 && <button className="btn quiet" onClick={finish} disabled={phase === 'thinking'}>End debate</button>}</div>
             </>}
           </div>

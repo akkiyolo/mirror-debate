@@ -5,6 +5,7 @@ import Pick from './Pick'
 import Stage from './Stage'
 import Coach from './Coach'
 import Go from './Go'
+import Face from './Face'
 
 type Row = { id: string; topic: string; side: string; status: string; is_mock: number; created: number; scores: Record<Skill, number> | null }
 
@@ -50,13 +51,12 @@ function Home({ voice, onDeleted }: { voice: Voice | null; onDeleted: () => void
   return (
     <main>
       <section className="hero">
-        <i className="s" style={{ left: '61%', top: 0, width: '17%', height: '6%' }} /><i className="s" style={{ left: '78%', top: '6%', width: '22%', height: '5%' }} />
-        <i className="s k" style={{ right: 0, top: '11%', width: '9%', height: '12%' }} />
+        <i className="s" style={{ left: '78%', right: 0, top: 0, bottom: 0 }} />
+        <Face />
         <h1 style={{ font: 'inherit' }} aria-label="Argue with yourself">
-          <span className="w w1 y x1">Argue</span><span className="w w2 y x1">with</span><span className="w w3 y x1">yourself</span>
+          <span className="w w1 x1">Argue</span><span className="w w2 x1">with</span><span className="w w3 x1">yourself</span>
         </h1>
-        <div className="w rf x1" aria-hidden="true"><span>yourself</span></div>
-        <p className="say">Make your point out loud. An AI answers back in your own voice, then a coach shows you how to argue it better.<br /><a className="btn" href="#/pick">Start a debate</a></p>
+        <div className="say"><p>Make your point out loud. An AI answers back in your own voice, then a coach shows you how to argue it better.</p><a className="btn" href="#/pick">Start a debate</a></div>
       </section>
       <Go tone="y" href="#/pick">Start a debate</Go>
       {err && <div className="err">{err}</div>}

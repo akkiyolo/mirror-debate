@@ -1,7 +1,7 @@
-/* Three flat colours. Marigold is always you, pink is always your mirror, maroon is the ground.
+/* Three flat colours: --you is always you, --mir is always your mirror, --dark is the ground.
    No borders, no rounded cards: shapes are made by blocks of colour meeting in steps. */
 :root {
-  --you: #FFC21A; --mir: #F79AC1; --dark: #430A1B; --ink: #160307; --cream: #FFF4E2;
+  --you: #F2EDE3; --mir: #F2412E; --dark: #141414; --ink: #0A0A0A; --cream: #FFFFFF;
   --pad: 32px; --nav: 48px;
   --f: 'Anek Devanagari Variable', 'Nirmala UI', sans-serif;
 }
@@ -51,12 +51,12 @@ h2 { font-weight: 800; font-stretch: 125%; text-transform: uppercase; font-size:
 .bars span { flex: 1; min-width: 2px; background: currentColor; }
 
 /* home */
-.hero { position: relative; height: calc(100vh - var(--nav)); min-height: 640px; background: var(--mir); color: var(--ink); overflow: hidden; }
-.hero .w { position: absolute; font-size: min(17.2vw, 26vh); line-height: 1; height: 1em; padding: .1em .12em 0; white-space: nowrap; animation: grow .7s cubic-bezier(.2,.8,.2,1) both; }
-.hero .w1 { left: 0; top: 0; padding-left: 32px; } .hero .w2 { right: 0; top: 1em; animation-delay: .1s; } .hero .w3 { left: 0; top: 2em; padding-left: 32px; animation-delay: .2s; }
-.hero .rf { left: 0; top: 3em; padding-left: 32px; background: var(--dark); color: var(--mir); width: 100%; animation: none; } .hero .rf span { display: block; transform: translateY(-.2em) scaleY(-1); }
-.hero .s { position: absolute; background: var(--you); } .hero .s.k { background: var(--dark); }
-.hero .say { position: absolute; left: 32px; top: calc(min(17.2vw, 26vh) + 30px); width: 30vw; max-width: 430px; font-size: 21px; font-weight: 600; line-height: 1.3; } .hero .say .btn { margin-top: 18px; font-size: 20px; }
+.hero { --t: min(17.2vw, 25.5vh); position: relative; height: calc(100vh - var(--nav)); min-height: 620px; background: var(--you); color: var(--ink); overflow: hidden; }
+.hero .w { position: absolute; left: 0; font-size: var(--t); line-height: 1; height: 1em; padding: .1em 0 0 32px; white-space: nowrap; animation: grow .7s cubic-bezier(.2,.8,.2,1) both; }
+.hero .w1 { top: 0; } .hero .w2 { top: 1em; animation-delay: .1s; } .hero .w3 { bottom: 0; width: 100%; background: var(--dark); color: var(--you); animation-delay: .2s; }
+.hero .s { position: absolute; background: var(--mir); }
+.hero .face { position: absolute; left: 78%; top: 14px; height: calc(100% - var(--t) - 14px); width: auto; aspect-ratio: 1700 / 1960; transform: translateX(-50%); }
+.hero .say { position: absolute; left: 32px; top: calc(var(--t) * 2 + 12px); width: 720px; display: flex; align-items: center; gap: 28px; font-size: 20px; font-weight: 600; line-height: 1.32; } .hero .say .btn { flex: none; font-size: 20px; min-height: 60px; }
 @keyframes grow { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 .prog { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 32px; }
 .prog > div { padding: 20px 20px 0; min-height: 220px; display: flex; flex-direction: column; } .prog > div:nth-child(even) { background: rgba(22,3,7,.09); }
@@ -69,7 +69,7 @@ h2 { font-weight: 800; font-stretch: 125%; text-transform: uppercase; font-size:
 .motions { display: flex; flex-direction: column; align-items: flex-start; }
 .topic { border: 0; background: transparent; text-align: left; font-size: 40px; font-weight: 800; font-stretch: 112%; line-height: 1.25; padding: 13px var(--pad) 5px; letter-spacing: -.01em; transition: padding .2s; }
 .topic:hover { color: var(--mir); } .topic[aria-pressed="true"] { background: var(--you); color: var(--ink); padding-left: 120px; padding-right: 48px; }
-.ownline { width: 100%; border: 0; background: rgba(247,154,193,.16); color: var(--mir); font-size: 32px; font-weight: 700; padding: 20px var(--pad) 12px; margin-top: 16px; } .ownline::placeholder { color: var(--mir); opacity: .8; }
+.ownline { width: 100%; border: 0; background: color-mix(in srgb, var(--mir) 16%, transparent); color: var(--mir); font-size: 32px; font-weight: 700; padding: 20px var(--pad) 12px; margin-top: 16px; } .ownline::placeholder { color: var(--mir); opacity: .8; }
 .duel { display: grid; grid-template-columns: 1fr 1fr; }
 .duel button { border: 0; text-align: left; padding: 30px var(--pad) 24px; background: var(--mir); color: var(--ink); } .duel button[aria-pressed="true"] { background: var(--you); }
 .duel b { display: block; font-size: 116px; } .duel span { font-size: 22px; font-weight: 700; }
@@ -85,14 +85,14 @@ h2 { font-weight: 800; font-stretch: 125%; text-transform: uppercase; font-size:
 .ground { position: absolute; inset: 0 auto 0 0; width: var(--x); background: var(--you); transition: width .5s cubic-bezier(.2,.8,.2,1); }
 .seam { position: absolute; inset: 0; } .seam i { position: absolute; transition: left .5s cubic-bezier(.2,.8,.2,1), right .5s cubic-bezier(.2,.8,.2,1); }
 .half { position: relative; padding: 26px var(--pad) 28px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
-.half h2 { font-size: 9.6vw; line-height: .9; padding-top: .08em; } .half.mirror { align-items: flex-end; text-align: right; }
+.half h2 { font-size: 6.6vw; line-height: .9; padding-top: .08em; } .half.mirror { align-items: flex-end; text-align: right; }
 .half .stance { font-weight: 700; font-size: 22px; }
-.saying { font-size: 23px; font-weight: 600; line-height: 1.45; max-width: 560px; max-height: 280px; overflow-y: auto; padding-bottom: 10px; flex: none; scrollbar-width: thin; scrollbar-color: var(--ink) transparent; } .half.mirror .saying { text-align: left; }
+.saying { font-size: 23px; font-weight: 600; line-height: 1.45; max-width: 430px; max-height: 300px; overflow-y: auto; padding-bottom: 10px; flex: none; scrollbar-width: thin; scrollbar-color: var(--ink) transparent; } .half.mirror .saying { text-align: left; }
 .half .end { margin-top: auto; width: 100%; display: flex; flex-direction: column; gap: 12px; } .half.mirror .end { align-items: flex-end; }
-.mic { border: 0; background: var(--dark); color: var(--you); display: flex; align-items: center; justify-content: space-between; gap: 24px; font-size: 76px; padding: 24px 28px 16px; width: 100%; max-width: 560px; } .mic svg { width: 64px; height: 64px; flex: none; margin-top: -8px; }
-.mic.rec { background: var(--ink); color: var(--cream); } .mic:disabled { color: #9A6420; cursor: not-allowed; }
-.typed { display: flex; max-width: 560px; } .typed input { flex: 1; min-width: 0; border: 0; background: rgba(22,3,7,.12); padding: 4px 18px 0; font-weight: 600; }
-.state { font-size: 36px; font-weight: 800; font-stretch: 115%; line-height: 1.1; }
+.mic { border: 0; background: var(--dark); color: var(--you); display: flex; align-items: center; justify-content: space-between; gap: 24px; font-size: 64px; padding: 24px 24px 16px; width: 100%; max-width: 430px; } .mic svg { width: 64px; height: 64px; flex: none; margin-top: -8px; }
+.mic.rec { background: var(--ink); color: var(--cream); } .mic:disabled { color: color-mix(in srgb, var(--you) 55%, var(--dark)); cursor: not-allowed; }
+.typed { display: flex; max-width: 430px; } .typed input { flex: 1; min-width: 0; border: 0; background: rgba(22,3,7,.12); padding: 4px 18px 0; font-weight: 600; }
+.state { font-size: 32px; font-weight: 800; font-stretch: 115%; line-height: 1.1; max-width: 430px; }
 .said { display: grid; grid-template-columns: 1fr 1fr; } .said > div { padding: 22px 26px; font-weight: 600; } .said .y { grid-column: 1; } .said .p { grid-column: 2; }
 
 /* coach */
@@ -102,7 +102,7 @@ h2 { font-weight: 800; font-stretch: 125%; text-transform: uppercase; font-size:
 .score .fill { position: absolute; left: 0; right: 0; bottom: 0; background: var(--mir); }
 .moment { display: grid; grid-template-columns: 1fr 1fr; } .moment > div { padding: 30px var(--pad); display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }
 .moment .k { font-weight: 800; font-stretch: 115%; font-size: 22px; } .moment .q { font-size: 28px; font-weight: 700; line-height: 1.4; }
-.moment .try { grid-column: 1 / -1; background: var(--dark); color: var(--you); padding-bottom: 72px; } .try .own { background: rgba(255,194,26,.14); flex: 1 1 300px; width: auto; }
+.moment .try { grid-column: 1 / -1; background: var(--dark); color: var(--you); padding-bottom: 72px; } .try .own { background: color-mix(in srgb, var(--you) 14%, transparent); flex: 1 1 300px; width: auto; }
 .micrec { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; } .micrec .bars { width: 220px; height: 52px; }
 .result { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 40px; align-items: center; font-weight: 600; } .ba { font-size: 150px; display: flex; gap: 24px; align-items: center; } .ba svg { width: 72px; height: 72px; transform: rotate(45deg); } .ba .up { color: var(--mir); }
 .tips { list-style: none; margin: 28px 0 0; padding: 0; counter-reset: t; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; font-size: 22px; font-weight: 600; } .tips li { counter-increment: t; } .tips li::before { content: counter(t); display: block; font-size: 84px; font-weight: 800; font-stretch: 125%; line-height: 1; }
@@ -115,3 +115,7 @@ h2 { font-weight: 800; font-stretch: 125%; text-transform: uppercase; font-size:
 /* this font sits high in its line: nudge big labels to the optical middle */
 .go .lbl, .mic span, .ba span { padding-top: .13em; } .mic span { text-align: left; } .duel b { margin-top: 14px; } .prog .n { margin-top: 12px; }
 .drop .btn.sun { background: var(--dark); color: var(--you); } .drop .btn.sun:hover { background: var(--ink); color: var(--cream); }
+
+/* the face stands on the seam, half yours, half your mirror's */
+.face { color: var(--ink); display: block; }
+.arena .face { position: absolute; left: 50%; bottom: 0; width: 500px; height: min(576px, calc(100% - 60px)); transform: translateX(-50%); }
