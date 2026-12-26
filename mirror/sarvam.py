@@ -17,6 +17,13 @@ class ApiError(Exception):
     pass
 
 
+def unwrap(j):
+    """The voices API wraps results as {"status": "success", "data": {...}}; the others don't."""
+    if isinstance(j, dict) and j.get("status") == "success" and isinstance(j.get("data"), dict):
+        return j["data"]
+    return j
+
+
 class Sarvam:
     name, is_mock = "sarvam", False
 
@@ -36,7 +43,7 @@ class Sarvam:
             except OSError as e:
                 if k == tries - 1: raise ApiError(f"{path}: network error {type(e).__name__}") from None
                 time.sleep(2 ** k); continue
-            if r.status_code in (200, 201): return r.json() if r.content else {}
+            if r.status_code in (200, 201): return unwrap(r.json() if r.content else {})
             if r.status_code == 402: raise OutOfCredits(f"{path}: out of credits")
             if r.status_code not in RETRY: raise ApiError(f"{path} -> {r.status_code}: {r.text[:300]}")
             wait = r.headers.get("Retry-After")
@@ -60,9 +67,10 @@ class Sarvam:
         return base64.b64decode(j.get("audio_b64") or j.get("audio"))
 
     # ---- speech-to-text
-    def transcribe(self, wav, language):
+    def transcribe(self, wav, language, mode="transcribe"):
+        # mode "codemix" keeps English words in Latin script (Hinglish); "transcribe" writes all in Devanagari
         j = self._req("POST", "/speech-to-text", files={"file": ("turn.wav", wav, "audio/wav")},
-                      data=dict(model=self.stt_model, mode="transcribe", language_code=language))
+                      data=dict(model=self.stt_model, mode=mode, language_code=language))
         return j["transcript"]
 
     # ---- chat

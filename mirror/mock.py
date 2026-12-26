@@ -33,7 +33,7 @@ class MockSarvam:
         if voice_id not in self.voices: raise RuntimeError("unknown voice")
         return tone_wav(min(10.0, 0.06 * len(text)))
 
-    def transcribe(self, wav, language):
+    def transcribe(self, wav, language, mode="transcribe"):
         self.calls.append("stt"); return "MOCK: यह mock transcript है, असली नहीं।"
 
     def chat(self, messages, max_tokens=600, temperature=0.7):

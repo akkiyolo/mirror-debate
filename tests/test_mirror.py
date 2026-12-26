@@ -91,3 +91,9 @@ def test_trim_and_coach_parse():
     t = D.trim(long); assert len(t) <= D.REPLY_CHARS and t.endswith("।")
     j = D.parse_coach('noise {"scores":{"clarity":12,"evidence":"7","rebuttal":3,"logic":-1},"winner":"x","moments":[{"turn":1,"quote":"q"}],"practise":["a","b","c","d"]} tail')
     assert j["scores"] == dict(clarity=10, evidence=7, rebuttal=3, logic=0) and j["winner"] == "draw" and len(j["practise"]) == 3
+
+
+def test_voices_api_wrapper_is_unwrapped():
+    from mirror.sarvam import unwrap
+    assert unwrap({"status": "success", "data": {"voice_id": "svc-1"}}) == {"voice_id": "svc-1"}
+    assert unwrap({"transcript": "x"}) == {"transcript": "x"}

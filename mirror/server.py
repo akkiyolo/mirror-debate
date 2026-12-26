@@ -206,7 +206,8 @@ async def voice_turn(did: str, file: UploadFile = File(...)):
         raise HTTPException(400, str(e))
     guard(did, info["seconds"] / 60 * D.INR_PER_STT_MIN + D.REPLY_CHARS / 1000 * D.INR_PER_1000_CLONE_CHARS)
     lang = D.LANGS[d["language"]]
-    text = " ".join(errors(lambda: api().transcribe(piece, lang)).strip() for piece in split_wav(data)).strip()
+    mode = "codemix" if d["language"] == "hinglish" else "transcribe"
+    text = " ".join(errors(lambda: api().transcribe(piece, lang, mode)).strip() for piece in split_wav(data)).strip()
     st.log_call(did, "stt", info["seconds"], info["seconds"] / 60 * D.INR_PER_STT_MIN, api().is_mock)
     if not text: raise HTTPException(400, "We could not hear any words. Try again, closer to the mic.")
     return after_user_turn(did, d, text, info["seconds"])
