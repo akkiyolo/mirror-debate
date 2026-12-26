@@ -12,4 +12,4 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY mirror/ mirror/
 COPY --from=web /web/dist web/dist
 ENV MIRROR_PUBLIC=1
-CMD ["sh", "-c", "uvicorn mirror.server:app --host 0.0.0.0 --port ${PORT:-8010} --proxy-headers"]
+CMD ["sh", "-c", "uvicorn mirror.server:app --host 0.0.0.0 --port ${PORT:-8010} --proxy-headers --forwarded-allow-ips='*'"]

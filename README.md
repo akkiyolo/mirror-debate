@@ -44,14 +44,16 @@ Open http://127.0.0.1:8010. With `MIRROR_MOCK=1` nothing is sent to Sarvam, and 
 score is fake and labelled MOCK. Tests: `pip install pytest httpx`, then `python -m pytest`.
 
 To deploy, use the `Dockerfile` and set `SARVAM_API_KEY` as a secret on the host. Browsers allow the
-microphone only over HTTPS. Keep one server process, and mount a disk at `/app/data` to keep past debates.
+microphone only over HTTPS. Set `DATABASE_URL` to a Postgres address: accounts, debates and clips are
+kept there. Without it everything goes to one SQLite file in `data/`. Keep one server process.
 
 ## Voice, privacy and cost
 
 - It clones a voice only after you confirm it is your own. The sample goes to Sarvam and is not saved here.
-- Your voice, debates and clips are visible only to the browser that made them.
+- Everyone logs in with a username and password. Voices, debates and clips are visible only to the account that
+  made them. Passwords are stored as salted scrypt hashes; there is no password reset.
 - **Delete my voice** removes the clone at Sarvam and every clip spoken in it.
-- The API key stays on the server. Estimated spending is capped per debate (₹20), per browser session (₹40)
+- The API key stays on the server. Estimated spending is capped per debate (₹20), per account (₹40)
   and for the whole app (₹300): `MIRROR_DEBATE_CAP_INR`, `MIRROR_SESSION_CAP_INR`, `MIRROR_TOTAL_CAP_INR`.
 
 ## Limits

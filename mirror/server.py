@@ -2,8 +2,8 @@
 
 Privacy: the uploaded voice sample is sent to Sarvam to create the voice and is not kept on disk.
 Clips spoken in the cloned voice are stored per debate so they can be replayed; deleting the voice
-removes it at Sarvam and deletes those clips here. Each browser gets a random session cookie, and
-voices, debates and clips are visible only to the session that made them.
+removes it at Sarvam and deletes those clips here. Everyone has an account, and voices, debates and
+clips are visible only to the account that made them.
 """
 import os
 import re
@@ -18,9 +18,9 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Respon
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from . import debate as D
+from . import auth, debate as D
 from .audio import BadAudio, check_turn, check_voice, split_wav, wav_info
-from .store import Store
+from .store import NameTaken, Store
 
 
 def load_dotenv(path=".env"):
@@ -35,8 +35,8 @@ def load_dotenv(path=".env"):
 
 load_dotenv()
 DATA = Path(os.environ.get("MIRROR_DATA", "data"))
-AUDIO = DATA / "audio"
-st = Store(str(DATA / "mirror.sqlite"))
+AUDIO = DATA / "audio"                                  # clips made before they moved into the database
+st = Store(str(DATA / "mirror.sqlite"), os.environ.get("DATABASE_URL"), int(os.environ.get("MIRROR_DB_POOL", 4)))
 _api = None
 
 
@@ -60,25 +60,81 @@ app = FastAPI(title="Mirror Debate")
 
 
 PUBLIC = os.environ.get("MIRROR_PUBLIC") == "1"        # set on a deployed server
-MAX_VOICES = 3                                         # live voices per session
+MAX_VOICES = 3                                         # live voices per account
 _busy, _busy_lock = set(), threading.Lock()
 
 
-def session(request: Request, response: Response):
-    sid = request.cookies.get("mirror_sid", "")
-    if not re.fullmatch(r"[0-9a-f]{32}", sid):
-        sid = secrets.token_hex(16)
-        response.set_cookie("mirror_sid", sid, max_age=30 * 86400, httponly=True, samesite="lax", secure=PUBLIC)
-    return sid
+COOKIE = "mirror_login"
+_logins, _names, _signups = auth.Tries(10, 900), auth.Tries(60, 900), auth.Tries(30, 3600)
 
 
-def is_mine(row, sid):
-    # rows without an owner were made on this machine before sessions existed; never shown on a public server
-    return row["owner"] == sid or (row["owner"] is None and not PUBLIC)
+def user_of(request: Request):
+    token = request.cookies.get(COOKIE, "")
+    return st.session_user(auth.token_hash(token)) if token else None
+
+
+def session(request: Request):
+    """The id of the logged-in account; everything below is stored and looked up under it."""
+    u = user_of(request)
+    if not u: raise HTTPException(401, "Please log in.")
+    return u["id"]
+
+
+class Login(BaseModel):
+    name: str
+    password: str
+
+
+def let_in(request, response, uid, name):
+    token = secrets.token_hex(32)
+    st.add_session(auth.token_hash(token), uid, time.time() + auth.DAYS * 86400)
+    response.set_cookie(COOKIE, token, max_age=auth.DAYS * 86400, httponly=True, samesite="lax", secure=PUBLIC)
+    old = request.cookies.get("mirror_sid", "")         # this browser was used before accounts existed
+    if re.fullmatch(r"[0-9a-f]{32}", old): st.claim(old, uid); response.delete_cookie("mirror_sid")
+    return dict(name=name)
+
+
+def caller(request): return request.client.host if request.client else ""
+
+
+@app.post("/api/auth/signup")
+def signup(q: Login, request: Request, response: Response):
+    name = q.name.strip().lower()
+    if not auth.NAME.fullmatch(name): raise HTTPException(400, "Username: 3 to 24 letters or numbers, no spaces.")
+    if not 8 <= len(q.password) <= 200: raise HTTPException(400, "Password: at least 8 characters.")
+    if st.user(name): raise HTTPException(409, "That username is taken.")
+    if _signups.blocked(caller(request)): raise HTTPException(429, "Too many new accounts from here. Try again later.")
+    try:
+        uid = st.add_user(name, auth.hash_password(q.password))
+    except NameTaken:
+        raise HTTPException(409, "That username is taken.")
+    return let_in(request, response, uid, name)
+
+
+@app.post("/api/auth/login")
+def login(q: Login, request: Request, response: Response):
+    name = q.name.strip().lower(); key = (name, caller(request))
+    if _logins.blocked(key) or _names.blocked(name): raise HTTPException(429, "Too many tries. Wait 15 minutes.")
+    u = st.user(name)
+    if not auth.password_ok(q.password[:200], u and u["password"]): raise HTTPException(401, "Wrong username or password.")
+    _logins.clear(key); _names.clear(name)
+    return let_in(request, response, u["id"], name)
+
+
+@app.post("/api/auth/logout")
+def logout(request: Request, response: Response):
+    st.end_session(auth.token_hash(request.cookies.get(COOKIE, ""))); response.delete_cookie(COOKIE)
+    return dict(ok=True)
+
+
+@app.get("/api/auth/me")
+def me(request: Request):
+    u = user_of(request)
+    return dict(name=u["name"]) if u else None
 
 
 def need(x, what, sid):
-    if not x or not is_mine(x, sid): raise HTTPException(404, f"no such {what}")
+    if not x or x["owner"] != sid: raise HTTPException(404, f"no such {what}")
     return x
 
 
@@ -96,10 +152,10 @@ class one_at_a_time:
 
 
 def guard(did, extra_inr, sid):
-    """Refuse a paid step that would pass the per-debate, per-session or total cap."""
+    """Refuse a paid step that would pass the per-debate, per-account or total cap."""
     if api().is_mock: return
     for spent, cap, what in ((st.spent(did) if did else 0, D.DEBATE_CAP_INR, "This debate"),
-                             (st.spent(owner=sid), D.SESSION_CAP_INR, "Your session"),
+                             (st.spent(owner=sid), D.SESSION_CAP_INR, "Your account"),
                              (st.spent(), D.TOTAL_CAP_INR, "The app")):
         if spent + extra_inr > cap: raise HTTPException(403, f"{what} reached its spending cap (₹{cap:.0f}).")
 
@@ -121,12 +177,12 @@ def ask_json(did, sid, msgs, parse, **kw):
     raise HTTPException(502, "Sarvam's answer could not be read. Try again.")
 
 
-def say(did, sid, voice, text, language, path):
-    """Speak text in the cloned voice into path; returns its length in seconds."""
+def say(did, sid, voice, text, language, cid):
+    """Speak text in the cloned voice and save it as clip cid; returns its length in seconds."""
     t = time.time(); wav = errors(lambda: api().speak(voice["sarvam_id"], text, D.LANGS[language]))
     st.log_call(did, "clone", len(text), len(text) / 1000 * D.INR_PER_1000_CLONE_CHARS, api().is_mock, sid,
                 int((time.time() - t) * 1000))
-    path.parent.mkdir(parents=True, exist_ok=True); path.write_bytes(wav)
+    st.save_clip(cid, did, wav)
     return wav_info(wav)["seconds"] if wav[:4] == b"RIFF" else None
 
 
@@ -162,7 +218,7 @@ def voice_out(v):
 
 
 def my_voices(sid):
-    return [v for v in st.voices(api().is_mock) if is_mine(v, sid)]
+    return st.voices(api().is_mock, sid)
 
 
 @app.post("/api/voice")
@@ -190,7 +246,7 @@ def create_voice(file: UploadFile = File(...), consent: bool = Form(False), lang
 
 @app.get("/api/voice")
 def current_voice(sid: str = Depends(session)):
-    """The newest live voice of this session, or null."""
+    """The newest live voice of this account, or null."""
     v = my_voices(sid)
     return voice_out(v[0]) if v else None
 
@@ -220,7 +276,7 @@ class NewDebate(BaseModel):
 
 
 def my_debates(sid):
-    return [d for d in st.debates() if is_mine(d, sid) and bool(d["is_mock"]) == api().is_mock]
+    return st.debates(api().is_mock, sid)
 
 
 def weakest(sid):
@@ -241,7 +297,7 @@ def new_debate(q: NewDebate, sid: str = Depends(session)):
                                weakest(sid)), sid)
 
 
-def better_file(did, i): return AUDIO / did / f"better_{i}.wav"
+def better_clip(did, i): return f"{did}/better_{i}"
 
 
 def state(did, sid):
@@ -268,7 +324,7 @@ def get_debate(did: str, sid: str = Depends(session)):
 
 @app.get("/api/debates")
 def list_debates(sid: str = Depends(session)):
-    return [{k: v for k, v in d.items() if k != "owner"} for d in my_debates(sid)]
+    return my_debates(sid)
 
 
 def live_voice(d):
@@ -293,10 +349,10 @@ def exchange(did, sid, d, text, seconds, started):
         reply = D.trim(ask(did, sid, msgs[:-1] + [dict(msgs[-1], content=msgs[-1]["content"] + " (No percentages.)")]))
         reply = D.drop_stats(reply, heard)
     if not reply: raise HTTPException(502, "The opponent had nothing to say. Try again.")
-    f = AUDIO / did / f"{n + 1}.wav"
+    f = f"{did}/{n + 1}"
     secs = say(did, sid, v, reply, d["language"], f)
     done = sum(t["who"] == "user" for t in turns) + 1 >= d["rounds"]      # the opponent gets the last word
-    st.add_exchange(did, text, seconds, reply, str(f), secs, int((time.time() - started) * 1000), done)
+    st.add_exchange(did, text, seconds, reply, f, secs, int((time.time() - started) * 1000), done)
     return state(did, sid)
 
 
@@ -363,6 +419,11 @@ def coach(did: str, sid: str = Depends(session)):
         return state(did, sid)
 
 
+def wav_response(wav):
+    if not wav: raise HTTPException(404, "no audio")
+    return Response(wav, media_type="audio/wav", headers={"Cache-Control": "private, no-store"})
+
+
 def moment_of(did, i, sid):
     d = need(st.debate(did), "debate", sid)
     m = (d["coach"] or {}).get("moments", [])
@@ -376,8 +437,8 @@ def say_better(did: str, i: int, sid: str = Depends(session)):
     with one_at_a_time(f"say {did} {i}"):
         d, m = moment_of(did, i, sid)
         if not m["better"]: raise HTTPException(400, "There is no better line for this one.")
-        f = better_file(did, i)
-        if not f.exists():
+        f = better_clip(did, i)
+        if not st.has_clip(f):
             v = live_voice(d)
             guard(did, len(m["better"]) / 1000 * D.INR_PER_1000_CLONE_CHARS, sid)
             say(did, sid, v, m["better"], d["language"], f)
@@ -387,8 +448,7 @@ def say_better(did: str, i: int, sid: str = Depends(session)):
 @app.get("/api/debates/{did}/moments/{i}.wav")
 def better_audio(did: str, i: int, sid: str = Depends(session)):
     moment_of(did, i, sid)
-    if not better_file(did, i).exists(): raise HTTPException(404, "no audio")
-    return FileResponse(better_file(did, i), media_type="audio/wav")
+    return wav_response(st.clip(better_clip(did, i)))
 
 
 @app.post("/api/debates/{did}/moments/{i}/drill")
@@ -414,8 +474,9 @@ def drill(did: str, i: int, file: UploadFile | None = File(None), text: str = Fo
 def audio(did: str, tid: int, sid: str = Depends(session)):
     need(st.debate(did), "debate", sid)
     t = next((x for x in st.turns(did) if x["id"] == tid and x["audio_file"]), None)
-    if not t or not Path(t["audio_file"]).exists(): raise HTTPException(404, "no audio")
-    return FileResponse(t["audio_file"], media_type="audio/wav")
+    if not t: raise HTTPException(404, "no audio")
+    old = Path(t["audio_file"])
+    return wav_response(st.clip(t["audio_file"]) or (old.read_bytes() if old.suffix == ".wav" and old.is_file() else None))
 
 
 # ------------------------------------------------------------------ the built UI

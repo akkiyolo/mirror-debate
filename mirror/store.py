@@ -1,4 +1,6 @@
-"""SQLite: voices, debates, turns, and a log of every paid call for the spending cap."""
+"""Accounts, voices, debates, clips, and a log of every paid call for the spending cap.
+
+Postgres when a database address is given (a deployed server), otherwise one SQLite file."""
 import json
 import sqlite3
 import threading
@@ -17,17 +19,27 @@ CREATE TABLE IF NOT EXISTS calls (id INTEGER PRIMARY KEY AUTOINCREMENT, debate_i
   units REAL, inr REAL, is_mock INTEGER, created REAL);
 CREATE TABLE IF NOT EXISTS drills (id INTEGER PRIMARY KEY AUTOINCREMENT, debate_id TEXT, moment INTEGER,
   said TEXT, before INTEGER, after INTEGER, feedback TEXT, created REAL);
+CREATE TABLE IF NOT EXISTS clips (id TEXT PRIMARY KEY, debate_id TEXT, wav BLOB);
+CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, name TEXT UNIQUE, password TEXT, created REAL);
+CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id TEXT, expires REAL);
+CREATE INDEX IF NOT EXISTS turns_debate ON turns (debate_id);
+CREATE INDEX IF NOT EXISTS calls_debate ON calls (debate_id);
 """
 # columns added after the first release: (table, column, type)
 ADDED = [("voices", "owner", "TEXT"), ("debates", "owner", "TEXT"), ("debates", "focus", "TEXT"), ("debates", "stances", "TEXT"),
          ("turns", "wait_ms", "INTEGER"), ("calls", "owner", "TEXT"), ("calls", "ms", "INTEGER")]
 
 
-class _Locked:
+class _Sqlite:
     """One connection shared by the server's worker threads; every statement takes the lock."""
     def __init__(self, path):
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
         self.c = sqlite3.connect(path, check_same_thread=False); self.c.row_factory = sqlite3.Row
         self.lock = threading.RLock()
+        self.c.executescript(SCHEMA)
+        for table, col, kind in ADDED:
+            if col not in {r["name"] for r in self.rows(f"PRAGMA table_info({table})")}:
+                self.write((f"ALTER TABLE {table} ADD COLUMN {col} {kind}", ()))
 
     def rows(self, q, p=()):
         with self.lock: return [dict(r) for r in self.c.execute(q, p).fetchall()]
@@ -38,18 +50,76 @@ class _Locked:
             for q, p in statements: self.c.execute(q, p)
 
 
+class _Postgres:
+    """The same two methods on a small pool. The statements use ? marks and only SQL that both databases know."""
+    def __init__(self, url, size=4):
+        from psycopg.rows import dict_row
+        from psycopg_pool import ConnectionPool
+        self.pool = ConnectionPool(url, min_size=1, max_size=size, timeout=20, open=True, check=ConnectionPool.check_connection,
+                                   kwargs=dict(row_factory=dict_row, connect_timeout=5, autocommit=True))
+        schema = SCHEMA
+        for a, b in (("INTEGER PRIMARY KEY AUTOINCREMENT", "BIGSERIAL PRIMARY KEY"), (" REAL", " DOUBLE PRECISION"), (" BLOB", " BYTEA")):
+            schema = schema.replace(a, b)
+        schema += "".join(f"ALTER TABLE {t} ADD COLUMN IF NOT EXISTS {c} {k};\n" for t, c, k in ADDED)
+        with self.pool.connection() as c: c.execute(schema)
+
+    def rows(self, q, p=()):
+        with self.pool.connection() as c: return c.execute(q.replace("?", "%s"), p).fetchall()
+
+    def write(self, *statements):
+        with self.pool.connection() as c, c.transaction():
+            for q, p in statements: c.execute(q.replace("?", "%s"), p)
+
+
+class NameTaken(Exception): pass
+
+
 class Store:
-    def __init__(self, path="data/mirror.sqlite"):
-        Path(path).parent.mkdir(parents=True, exist_ok=True)
-        self.db = _Locked(path)
-        self.db.c.executescript(SCHEMA)
-        for table, col, kind in ADDED:
-            if col not in {r["name"] for r in self.db.rows(f"PRAGMA table_info({table})")}:
-                self.db.write((f"ALTER TABLE {table} ADD COLUMN {col} {kind}", ()))
+    def __init__(self, path="data/mirror.sqlite", url=None, pool=4):
+        self.db = _Postgres(url, pool) if url else _Sqlite(path)
 
     def _one(self, q, p):
         r = self.db.rows(q, p)
         return r[0] if r else None
+
+    # accounts
+    def add_user(self, name, password):
+        uid = "u" + uuid.uuid4().hex
+        try:
+            self.db.write(("INSERT INTO users (id, name, password, created) VALUES (?,?,?,?)", (uid, name, password, time.time())))
+        except Exception:
+            if self.user(name): raise NameTaken()
+            raise
+        return uid
+
+    def user(self, name):
+        return self._one("SELECT * FROM users WHERE name=?", (name,))
+
+    def add_session(self, token, uid, expires):
+        self.db.write(("DELETE FROM sessions WHERE expires<?", (time.time(),)),
+                      ("INSERT INTO sessions (token, user_id, expires) VALUES (?,?,?)", (token, uid, expires)))
+
+    def session_user(self, token):
+        return self._one("SELECT u.id, u.name FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.expires>?",
+                         (token, time.time()))
+
+    def end_session(self, token):
+        self.db.write(("DELETE FROM sessions WHERE token=?", (token,)))
+
+    def claim(self, old, uid):
+        """Give what a browser made before accounts existed to the account it just made."""
+        self.db.write(*[(f"UPDATE {t} SET owner=? WHERE owner=?", (uid, old)) for t in ("voices", "debates", "calls")])
+
+    # clips
+    def save_clip(self, cid, did, wav):
+        self.db.write(("DELETE FROM clips WHERE id=?", (cid,)), ("INSERT INTO clips (id, debate_id, wav) VALUES (?,?,?)", (cid, did, wav)))
+
+    def clip(self, cid):
+        r = self._one("SELECT wav FROM clips WHERE id=?", (cid,))
+        return bytes(r["wav"]) if r else None
+
+    def has_clip(self, cid):
+        return bool(self._one("SELECT id FROM clips WHERE id=?", (cid,)))
 
     # voices
     def add_voice(self, sarvam_id, name, language, seconds, is_mock, owner=None):
@@ -62,12 +132,13 @@ class Store:
     def voice(self, vid):
         return self._one("SELECT * FROM voices WHERE id=?", (vid,))
 
-    def voices(self, is_mock):
-        return self.db.rows("SELECT * FROM voices WHERE deleted IS NULL AND is_mock=? ORDER BY created DESC", (int(is_mock),))
+    def voices(self, is_mock, owner):
+        return self.db.rows("SELECT * FROM voices WHERE deleted IS NULL AND is_mock=? AND owner=? ORDER BY created DESC", (int(is_mock), owner))
 
     def mark_deleted(self, vid):
         """Forget the voice and every clip spoken in it."""
         self.db.write(("UPDATE voices SET deleted=?, sarvam_id=NULL WHERE id=?", (time.time(), vid)),
+                      ("DELETE FROM clips WHERE debate_id IN (SELECT id FROM debates WHERE voice_id=?)", (vid,)),
                       ("UPDATE turns SET audio_file=NULL WHERE debate_id IN (SELECT id FROM debates WHERE voice_id=?)", (vid,)))
 
     def voice_debates(self, vid):
@@ -94,9 +165,9 @@ class Store:
         sets = ", ".join(f"{k}=?" for k in kw)
         self.db.write((f"UPDATE debates SET {sets} WHERE id=?", (*kw.values(), did)))
 
-    def debates(self):
-        rows = self.db.rows("SELECT id, topic, side, language, status, is_mock, created, owner, coach "
-                            "FROM debates ORDER BY created DESC")
+    def debates(self, is_mock, owner):
+        rows = self.db.rows("SELECT id, topic, side, language, status, is_mock, created, coach "
+                            "FROM debates WHERE is_mock=? AND owner=? ORDER BY created DESC", (int(is_mock), owner))
         for r in rows: r["scores"] = json.loads(r.pop("coach") or "{}").get("scores")
         return rows
 

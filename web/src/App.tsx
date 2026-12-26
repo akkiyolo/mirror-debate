@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { del, get, saveVoice, SKILLS, type Skill, type Voice } from './api'
+import { del, get, post, saveVoice, SKILLS, type Skill, type Voice } from './api'
 import Setup from './Setup'
 import Pick from './Pick'
 import Stage from './Stage'
 import Coach from './Coach'
 import Go from './Go'
 import Face from './Face'
+import Login from './Login'
 
 type Row = { id: string; topic: string; side: string; status: string; is_mock: number; created: number; scores: Record<Skill, number> | null }
 
@@ -40,10 +41,10 @@ function Progress({ rows }: { rows: Row[] }) {
   )
 }
 
-function Home({ voice, onDeleted }: { voice: Voice | null; onDeleted: () => void }) {
+function Home({ me, voice, onDeleted }: { me: string | null; voice: Voice | null; onDeleted: () => void }) {
   const [rows, setRows] = useState<Row[] | null>(null)
   const [err, setErr] = useState('')
-  useEffect(() => { get<Row[]>('/api/debates').then(setRows).catch((e) => setErr(e.message)) }, [])
+  useEffect(() => { setRows(null); if (me) get<Row[]>('/api/debates').then(setRows).catch((e) => setErr(e.message)) }, [me])
   const remove = async () => {
     if (!voice) return
     try { await del(`/api/voice/${voice.id}`); saveVoice(null); onDeleted() } catch (e) { setErr((e as Error).message) }
@@ -89,12 +90,21 @@ export default function App() {
   const [, screen, id] = hash.split('/')
   const [voice, setVoice] = useState<Voice | null>(null)
   const [mock, setMock] = useState(false)
+  const [me, setMe] = useState<string | null | undefined>()       // undefined: still asking
   const go = (h: string) => { location.hash = h }
   const loadVoice = () => {
+    if (!me) { setVoice(null); return }
     get<Voice | null>('/api/voice').then((x) => { saveVoice(x?.id ?? null); setVoice(x) }).catch(() => setVoice(null))
   }
-  useEffect(() => { loadVoice(); get<{ mock: boolean }>('/api/health').then((h) => setMock(h.mock)).catch(() => {}) }, [hash])
-  useEffect(() => { addEventListener('voice', loadVoice); return () => removeEventListener('voice', loadVoice) }, [])      // learnt mid-debate
+  useEffect(loadVoice, [hash, me])
+  useEffect(() => {
+    get<{ mock: boolean }>('/api/health').then((h) => setMock(h.mock)).catch(() => {})
+    get<{ name: string } | null>('/api/auth/me').then((u) => setMe(u?.name ?? null)).catch(() => setMe(null))
+    const out = () => setMe(null)
+    addEventListener('signedout', out); return () => removeEventListener('signedout', out)
+  }, [])
+  const logout = async () => { await post('/api/auth/logout').catch(() => {}); saveVoice(null); setMe(null); go('#/') }
+  useEffect(() => { addEventListener('voice', loadVoice); return () => removeEventListener('voice', loadVoice) }, [me])      // learnt mid-debate
   const s = screen || ''
   const nav: [string, string, string][] = [['#/', 'Home', ''], ['#/pick', 'Debate', 'pick'], ['#/setup', 'My voice', 'setup']]
 
@@ -104,13 +114,15 @@ export default function App() {
       <header className="top">
         <a className="logo" href="#/">Mirror <i aria-hidden="true">Mirror</i> Debate</a>
         <nav className="nav" aria-label="Main">{nav.map(([h, l, k]) => <a key={h} href={h} aria-current={k === s ? 'page' : undefined}>{l}</a>)}</nav>
-        <span>{voice ? 'Voice ready' : 'No voice yet'}</span>
+        {me ? <span className="me"><span>{voice ? 'Voice ready' : 'No voice yet'}</span><span>{me}</span><button onClick={logout}>Log out</button></span> : <a href="#/login">Log in</a>}
       </header>
-      {s === 'setup' ? <Setup go={go} />
+      {me === undefined ? null
+        : !me && s ? <Login onIn={(n) => { setMe(n); if (s === 'login') go('#/') }} />
+        : s === 'setup' ? <Setup go={go} />
         : s === 'pick' ? <Pick go={go} />
         : s === 'stage' && id ? <Stage id={id} go={go} />
         : s === 'coach' && id ? <Coach id={id} go={go} />
-        : <Home voice={voice} onDeleted={loadVoice} />}
+        : <Home me={me} voice={voice} onDeleted={loadVoice} />}
     </>
   )
 }

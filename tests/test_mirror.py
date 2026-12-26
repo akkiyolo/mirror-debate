@@ -13,10 +13,18 @@ from mirror import debate as D
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("MIRROR_DATA", str(tmp_path))
     monkeypatch.setenv("MIRROR_MOCK", "1")
+    monkeypatch.setenv("DATABASE_URL", os.environ.get("TEST_DATABASE_URL", ""))      # never the real one from .env
     import mirror.server as S
     S = importlib.reload(S)
     mock = MockSarvam(); S.set_api(mock)
-    return TestClient(S.app), mock, S
+    yield join(S, "asha"), mock, S
+    if hasattr(S.st.db, "pool"): S.st.db.pool.close()
+
+
+def join(S, name, password="correct horse"):
+    c = TestClient(S.app)
+    assert c.post("/api/auth/signup", json=dict(name=name, password=password)).json() == dict(name=name)
+    return c
 
 
 def voice(c, secs=10.0, consent="true"):
@@ -118,15 +126,18 @@ def test_failed_reply_does_not_use_up_the_round(client):
     assert d["round"] == 1 and len(d["turns"]) == 2 and d["turns"][1]["wait_ms"] is not None
 
 
-def test_another_browser_sees_nothing(client):
+def test_another_user_sees_nothing(client):
     c, _, S = client
     d = debate(c); d = c.post(f"/api/debates/{d['id']}/text-turn", json=dict(text="my point")).json()
-    other = TestClient(S.app); vid = c.get("/api/voice").json()["id"]
+    other = join(S, "ravi"); vid = c.get("/api/voice").json()["id"]
     assert other.get("/api/debates").json() == [] and other.get("/api/voice").json() is None
     for r in (other.get(f"/api/debates/{d['id']}"), other.get(d["turns"][1]["audio"]), other.delete(f"/api/voice/{vid}"),
               other.post(f"/api/debates/{d['id']}/text-turn", json=dict(text="hi there"))):
         assert r.status_code == 404
     assert c.get(d["turns"][1]["audio"]).status_code == 200
+    nobody = TestClient(S.app)
+    for path in ("/api/debates", "/api/voice", f"/api/debates/{d['id']}", d["turns"][1]["audio"]): assert nobody.get(path).status_code == 401
+    assert nobody.post("/api/debates", json=dict(topic="school uniform")).status_code == 401
 
 
 def test_drill_better_line_focus_and_delete_removes_clips(client):
@@ -146,17 +157,17 @@ def test_drill_better_line_focus_and_delete_removes_clips(client):
     assert c.post(url + "/moments/5/say").status_code == 404
     nd = c.post("/api/debates", json=dict(voice_id=c.get("/api/voice").json()["id"], topic="next one")).json()
     assert nd["focus"] == "clarity"                                             # lowest score, first on a tie
-    assert (S.AUDIO / d["id"]).exists()
+    clips = lambda: S.st.db.rows("SELECT id FROM clips WHERE debate_id=?", (d["id"],)); assert len(clips()) == 2
     c.delete(f"/api/voice/{c.get('/api/voice').json()['id']}")
-    assert not (S.AUDIO / d["id"]).exists() and c.get(a).status_code == 404 and not c.get(url).json()["voice_live"]
+    assert not clips() and c.get(a).status_code == 404 and not c.get(url).json()["voice_live"]
 
 
 def test_session_cap(client):
     c, mock, S = client
     d = debate(c); mock.is_mock = False
-    S.st.log_call("elsewhere", "clone", 1, D.SESSION_CAP_INR, False, c.cookies["mirror_sid"])
+    S.st.log_call("elsewhere", "clone", 1, D.SESSION_CAP_INR, False, S.st.user("asha")["id"])
     r = c.post(f"/api/debates/{d['id']}/text-turn", json=dict(text="my point"))
-    assert r.status_code == 403 and "session" in r.json()["detail"]
+    assert r.status_code == 403 and "account" in r.json()["detail"]
 
 
 def test_hung_connection_is_retried_but_a_lost_answer_is_not(monkeypatch):
@@ -218,3 +229,34 @@ def test_voice_learned_from_the_first_turn(client):
     assert not c.get(url).json()["needs_voice"]
     assert c.post(url + "/turn", files=clip).json()["round"] == 1
     assert c.post("/api/voice", files=clip, data=dict(form, consent="true")).status_code == 400     # only once
+
+
+def test_accounts(client):
+    c, _, S = client
+    post = lambda who, what, name, pw: who.post("/api/auth/" + what, json=dict(name=name, password=pw))
+    new = TestClient(S.app)
+    assert new.get("/api/auth/me").json() is None and c.get("/api/auth/me").json() == dict(name="asha")
+    assert post(new, "signup", "Asha", "another password").status_code == 409          # names ignore case
+    assert post(new, "signup", "a b", "long enough").status_code == 400 and post(new, "signup", "meena", "short").status_code == 400
+    bad, unknown = post(new, "login", "asha", "wrong"), post(new, "login", "nobody", "wrong")
+    assert bad.status_code == unknown.status_code == 401 and bad.json() == unknown.json()
+    assert post(new, "login", " ASHA ", "correct horse").status_code == 200 and new.get("/api/auth/me").json()["name"] == "asha"
+    saved = S.st.db.rows("SELECT password FROM users")[0]["password"] + str(S.st.db.rows("SELECT token FROM sessions"))
+    assert "correct horse" not in saved and new.cookies["mirror_login"] not in saved
+    token = new.cookies["mirror_login"]; new.post("/api/auth/logout")
+    again = TestClient(S.app, cookies={"mirror_login": token}); assert again.get("/api/voice").status_code == 401     # really ended
+    assert c.get("/api/voice").status_code == 200                                       # other devices stay in
+    S.st.db.write(("UPDATE sessions SET expires=1", ())); assert c.get("/api/voice").status_code == 401
+
+
+def test_password_guessing_is_slowed(client):
+    c, _, S = client
+    t = lambda pw: TestClient(S.app).post("/api/auth/login", json=dict(name="asha", password=pw)).status_code
+    assert [t("guess") for _ in range(10)] == [401] * 10 and t("correct horse") == 429
+
+
+def test_work_from_before_accounts_is_kept(client):
+    _, _, S = client
+    old = "ab" * 16; did = S.st.add_debate(None, "old topic", "for", "hindi", 3, "sharp", True, old)
+    c = TestClient(S.app, cookies={"mirror_sid": old}); c.post("/api/auth/signup", json=dict(name="meena", password="long enough"))
+    assert [d["id"] for d in c.get("/api/debates").json()] == [did]
