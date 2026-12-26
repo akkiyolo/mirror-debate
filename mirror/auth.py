@@ -2,13 +2,18 @@
 cookie only as a hash, so a copy of the database lets nobody in."""
 import hashlib
 import hmac
-import re
 import secrets
 import threading
 import time
+import unicodedata
 
-NAME = re.compile(r"[a-z0-9][a-z0-9_.-]{2,23}")
 DAYS = 30
+
+
+def clean_name(name):
+    """Any script, spaces and signs are fine. Case, extra spaces and invisible characters do not make a new name."""
+    name = unicodedata.normalize("NFKC", name)
+    return " ".join("".join(c for c in name if c.isspace() or unicodedata.category(c)[0] != "C").split()).lower()
 
 
 def _scrypt(password, salt): return hashlib.scrypt(password.encode(), salt=salt, n=2 ** 14, r=8, p=1)

@@ -237,7 +237,7 @@ def test_accounts(client):
     new = TestClient(S.app)
     assert new.get("/api/auth/me").json() is None and c.get("/api/auth/me").json() == dict(name="asha")
     assert post(new, "signup", "Asha", "another password").status_code == 409          # names ignore case
-    assert post(new, "signup", "a b", "long enough").status_code == 400 and post(new, "signup", "meena", "short").status_code == 400
+    assert post(new, "signup", " a ", "long enough").status_code == 400 and post(new, "signup", "meena", "short").status_code == 400
     bad, unknown = post(new, "login", "asha", "wrong"), post(new, "login", "nobody", "wrong")
     assert bad.status_code == unknown.status_code == 401 and bad.json() == unknown.json()
     assert post(new, "login", " ASHA ", "correct horse").status_code == 200 and new.get("/api/auth/me").json()["name"] == "asha"
@@ -247,6 +247,13 @@ def test_accounts(client):
     again = TestClient(S.app, cookies={"mirror_login": token}); assert again.get("/api/voice").status_code == 401     # really ended
     assert c.get("/api/voice").status_code == 200                                       # other devices stay in
     S.st.db.write(("UPDATE sessions SET expires=1", ())); assert c.get("/api/voice").status_code == 401
+
+
+def test_any_ordinary_name_works(client):
+    _, _, S = client
+    for typed, name in (("Asha Rao 7", "asha rao 7"), ("asha@mail.com", "asha@mail.com"), ("आशा", "आशा"), ("Me\u200b_01 ", "me_01"), ("ab", "ab")):
+        assert TestClient(S.app).post("/api/auth/signup", json=dict(name=typed, password="long enough")).json() == dict(name=name)
+        assert TestClient(S.app).post("/api/auth/login", json=dict(name=typed, password="long enough")).status_code == 200
 
 
 def test_password_guessing_is_slowed(client):

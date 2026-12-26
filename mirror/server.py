@@ -99,9 +99,9 @@ def caller(request): return request.client.host if request.client else ""
 
 @app.post("/api/auth/signup")
 def signup(q: Login, request: Request, response: Response):
-    name = q.name.strip().lower()
-    if not auth.NAME.fullmatch(name): raise HTTPException(400, "Username: 3 to 24 letters or numbers, no spaces.")
-    if not 8 <= len(q.password) <= 200: raise HTTPException(400, "Password: at least 8 characters.")
+    name = auth.clean_name(q.name)
+    if not 2 <= len(name) <= 40: raise HTTPException(400, f"Username must be 2 to 40 characters. Yours has {len(name)}.")
+    if not 8 <= len(q.password) <= 200: raise HTTPException(400, f"Password must be at least 8 characters. Yours has {len(q.password)}.")
     if st.user(name): raise HTTPException(409, "That username is taken.")
     if _signups.blocked(caller(request)): raise HTTPException(429, "Too many new accounts from here. Try again later.")
     try:
@@ -113,7 +113,7 @@ def signup(q: Login, request: Request, response: Response):
 
 @app.post("/api/auth/login")
 def login(q: Login, request: Request, response: Response):
-    name = q.name.strip().lower(); key = (name, caller(request))
+    name = auth.clean_name(q.name); key = (name, caller(request))
     if _logins.blocked(key) or _names.blocked(name): raise HTTPException(429, "Too many tries. Wait 15 minutes.")
     u = st.user(name)
     if not auth.password_ok(q.password[:200], u and u["password"]): raise HTTPException(401, "Wrong username or password.")

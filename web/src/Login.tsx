@@ -19,7 +19,7 @@ export default function Login({ onIn }: { onIn: (name: string) => void }) {
       <Face />
       <form onSubmit={submit}>
         <h1 className="x1">{fresh ? 'Sign up' : 'Log in'}</h1>
-        <label>Username<input className="own" value={name} onChange={(e) => setName(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={24} required autoFocus /></label>
+        <label>Username<input className="own" value={name} onChange={(e) => setName(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={40} required autoFocus /></label>
         <label>Password<input className="own" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={fresh ? 'new-password' : 'current-password'} minLength={fresh ? 8 : undefined} maxLength={200} required /></label>
         {fresh && <p className="note">At least 8 characters. It cannot be reset, so keep it safe.</p>}
         {err && <div className="err" role="alert">{err}</div>}
