@@ -1,14 +1,19 @@
 """Mirror Debate API.
 
 Privacy: the uploaded voice sample is sent to Sarvam to create the voice and is not kept on disk.
-The opponent's replies (in the user's cloned voice) are stored per debate so the coach can replay them;
-deleting the voice removes it at Sarvam.
+Clips spoken in the cloned voice are stored per debate so they can be replayed; deleting the voice
+removes it at Sarvam and deletes those clips here. Each browser gets a random session cookie, and
+voices, debates and clips are visible only to the session that made them.
 """
 import os
 import re
+import secrets
+import shutil
+import threading
+import time
 from pathlib import Path
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
@@ -51,21 +56,84 @@ def set_api(x):
 
 
 app = FastAPI(title="Mirror Debate")
-ID = re.compile(r"^[0-9a-f]{12}$")
 
 
-def need(x, what):
-    if not x: raise HTTPException(404, f"no such {what}")
+PUBLIC = os.environ.get("MIRROR_PUBLIC") == "1"        # set on a deployed server
+MAX_VOICES = 3                                         # live voices per session
+_busy, _busy_lock = set(), threading.Lock()
+
+
+def session(request: Request, response: Response):
+    sid = request.cookies.get("mirror_sid", "")
+    if not re.fullmatch(r"[0-9a-f]{32}", sid):
+        sid = secrets.token_hex(16)
+        response.set_cookie("mirror_sid", sid, max_age=30 * 86400, httponly=True, samesite="lax", secure=PUBLIC)
+    return sid
+
+
+def is_mine(row, sid):
+    # rows without an owner were made on this machine before sessions existed; never shown on a public server
+    return row["owner"] == sid or (row["owner"] is None and not PUBLIC)
+
+
+def need(x, what, sid):
+    if not x or not is_mine(x, sid): raise HTTPException(404, f"no such {what}")
     return x
 
 
-def guard(did, extra_inr):
-    """Refuse a paid step that would pass the per-debate or the total cap."""
+class one_at_a_time:
+    """A second click while a paid step is running is refused instead of paid for twice."""
+    def __init__(self, key): self.key = key
+
+    def __enter__(self):
+        with _busy_lock:
+            if self.key in _busy: raise HTTPException(409, "Still working on your last request.")
+            _busy.add(self.key)
+
+    def __exit__(self, *a):
+        with _busy_lock: _busy.discard(self.key)
+
+
+def guard(did, extra_inr, sid):
+    """Refuse a paid step that would pass the per-debate, per-session or total cap."""
     if api().is_mock: return
-    if st.spent(did) + extra_inr > D.DEBATE_CAP_INR:
-        raise HTTPException(403, f"This debate reached its spending cap (₹{D.DEBATE_CAP_INR:.0f}).")
-    if st.spent() + extra_inr > D.TOTAL_CAP_INR:
-        raise HTTPException(403, f"The app reached its total spending cap (₹{D.TOTAL_CAP_INR:.0f}).")
+    for spent, cap, what in ((st.spent(did) if did else 0, D.DEBATE_CAP_INR, "This debate"),
+                             (st.spent(owner=sid), D.SESSION_CAP_INR, "Your session"),
+                             (st.spent(), D.TOTAL_CAP_INR, "The app")):
+        if spent + extra_inr > cap: raise HTTPException(403, f"{what} reached its spending cap (₹{cap:.0f}).")
+
+
+def ask(did, sid, msgs, **kw):
+    t = time.time(); text = errors(lambda: api().chat(msgs, **kw))
+    st.log_call(did, "chat", len(text), D.chat_cost(msgs, text), api().is_mock, sid, int((time.time() - t) * 1000))
+    return text
+
+
+def ask_json(did, sid, msgs, parse, **kw):
+    """Ask for JSON; if it cannot be read, ask once more."""
+    for _ in range(2):
+        try:
+            return parse(ask(did, sid, msgs, **kw))
+        except (ValueError, TypeError, KeyError):
+            continue
+    raise HTTPException(502, "The coach's answer could not be read. Try again.")
+
+
+def say(did, sid, voice, text, language, path):
+    """Speak text in the cloned voice into path; returns its length in seconds."""
+    t = time.time(); wav = errors(lambda: api().speak(voice["sarvam_id"], text, D.LANGS[language]))
+    st.log_call(did, "clone", len(text), len(text) / 1000 * D.INR_PER_1000_CLONE_CHARS, api().is_mock, sid,
+                int((time.time() - t) * 1000))
+    path.parent.mkdir(parents=True, exist_ok=True); path.write_bytes(wav)
+    return wav_info(wav)["seconds"] if wav[:4] == b"RIFF" else None
+
+
+def hear(did, sid, data, seconds, language):
+    mode, t = "codemix" if language == "hinglish" else "transcribe", time.time()
+    text = " ".join(errors(lambda: api().transcribe(p, D.LANGS[language], mode)).strip() for p in split_wav(data)).strip()
+    st.log_call(did, "stt", seconds, seconds / 60 * D.INR_PER_STT_MIN, api().is_mock, sid, int((time.time() - t) * 1000))
+    if not text: raise HTTPException(400, "We could not hear any words. Try again, closer to the mic.")
+    return text
 
 
 def errors(fn):
@@ -84,36 +152,53 @@ def health():
 
 
 # ------------------------------------------------------------------ voice
+def voice_out(v):
+    return dict(id=v["id"], name=v["name"], language=v["language"], seconds=v["seconds"],
+                deleted=bool(v["deleted"]), is_mock=bool(v["is_mock"]))
+
+
+def my_voices(sid):
+    return [v for v in st.voices(api().is_mock) if is_mine(v, sid)]
+
+
 @app.post("/api/voice")
-async def create_voice(file: UploadFile = File(...), consent: bool = Form(False),
-                       language: str = Form("hinglish"), name: str = Form("my voice")):
+def create_voice(file: UploadFile = File(...), consent: bool = Form(False), language: str = Form("hinglish"),
+                 name: str = Form("my voice"), sid: str = Depends(session)):
     if not consent: raise HTTPException(400, "Please confirm this is your own voice and you agree to it being cloned.")
     if language not in D.LANGS: raise HTTPException(400, "language must be hinglish, hindi or english")
-    data = await file.read(2 * 1024 * 1024 + 1)          # one byte past the limit is enough to refuse
+    data = file.file.read(2 * 1024 * 1024 + 1)          # one byte past the limit is enough to refuse
     try:
         info = check_voice(data)
     except BadAudio as e:
         raise HTTPException(400, str(e))
-    guard(None, 0)
-    sid = errors(lambda: api().create_voice(data, name[:40] or "my voice", D.LANGS[language]))
-    if not sid: raise HTTPException(502, "Sarvam did not return a voice id")
-    vid = st.add_voice(sid, name[:40], language, info["seconds"], api().is_mock)
-    return dict(id=vid, seconds=info["seconds"], is_mock=api().is_mock)
+    if len(my_voices(sid)) >= MAX_VOICES:
+        raise HTTPException(400, f"You already have {MAX_VOICES} voices. Delete one from Home first.")
+    guard(None, 0.01, sid)
+    with one_at_a_time("voice" + sid):
+        ext = errors(lambda: api().create_voice(data, name[:40] or "my voice", D.LANGS[language]))
+    if not ext: raise HTTPException(502, "Sarvam did not return a voice id")
+    return voice_out(st.voice(st.add_voice(ext, name[:40], language, info["seconds"], api().is_mock, sid)))
 
 
-@app.delete("/api/voice/{vid}")
-def delete_voice(vid: str):
-    v = need(st.voice(vid), "voice")
-    if v["sarvam_id"]: errors(lambda: api().delete_voice(v["sarvam_id"]))
-    st.mark_deleted(vid)
-    return dict(deleted=True)
+@app.get("/api/voice")
+def current_voice(sid: str = Depends(session)):
+    """The newest live voice of this session, or null."""
+    v = my_voices(sid)
+    return voice_out(v[0]) if v else None
 
 
 @app.get("/api/voice/{vid}")
-def get_voice(vid: str):
-    v = need(st.voice(vid), "voice")
-    return dict(id=v["id"], name=v["name"], language=v["language"], seconds=v["seconds"],
-                deleted=bool(v["deleted"]), is_mock=bool(v["is_mock"]))
+def get_voice(vid: str, sid: str = Depends(session)):
+    return voice_out(need(st.voice(vid), "voice", sid))
+
+
+@app.delete("/api/voice/{vid}")
+def delete_voice(vid: str, sid: str = Depends(session)):
+    v = need(st.voice(vid), "voice", sid)
+    if v["sarvam_id"]: errors(lambda: api().delete_voice(v["sarvam_id"]))
+    for did in st.voice_debates(vid): shutil.rmtree(AUDIO / did, ignore_errors=True)
+    st.mark_deleted(vid)
+    return dict(deleted=True)
 
 
 # ------------------------------------------------------------------ debate
@@ -126,91 +211,101 @@ class NewDebate(BaseModel):
     difficulty: str = "sharp"
 
 
+def my_debates(sid):
+    return [d for d in st.debates() if is_mine(d, sid) and bool(d["is_mock"]) == api().is_mock]
+
+
+def weakest(sid):
+    """The lowest score of the last coached debate: what the next opponent presses on."""
+    s = next((d["scores"] for d in my_debates(sid) if d["scores"]), None)
+    return min(D.COACH_KEYS, key=lambda k: s[k]) if s else None
+
+
 @app.post("/api/debates")
-def new_debate(q: NewDebate):
-    v = need(st.voice(q.voice_id), "voice")
+def new_debate(q: NewDebate, sid: str = Depends(session)):
+    v = need(st.voice(q.voice_id), "voice", sid)
     if v["deleted"]: raise HTTPException(400, "That voice was deleted. Create a new one.")
     topic = q.topic.strip()
     if not 3 <= len(topic) <= 200: raise HTTPException(400, "Topic must be 3-200 characters.")
     if q.side not in ("for", "against") or q.language not in D.LANGS or q.difficulty not in D.STYLE \
             or q.rounds not in (3, 5, 7):
         raise HTTPException(400, "bad side, language, difficulty or rounds")
-    did = st.add_debate(q.voice_id, topic, q.side, q.language, q.rounds, q.difficulty, api().is_mock)
-    return state(did)
+    return state(st.add_debate(q.voice_id, topic, q.side, q.language, q.rounds, q.difficulty, api().is_mock, sid,
+                               weakest(sid)), sid)
 
 
-def state(did):
-    d = need(st.debate(did), "debate")
+def better_file(did, i): return AUDIO / did / f"better_{i}.wav"
+
+
+def state(did, sid):
+    d = need(st.debate(did), "debate", sid)
     turns = st.turns(did)
-    user_turns = sum(t["who"] == "user" for t in turns)
     spoken = [t for t in turns if t["who"] == "user" and t["seconds"]]
     secs = sum(t["seconds"] for t in spoken)
     wpm = round(sum(len(t["text"].split()) for t in spoken) / secs * 60) if secs >= 5 else None
+    v = st.voice(d["voice_id"])
     return dict(id=did, topic=d["topic"], side=d["side"], language=d["language"], rounds=d["rounds"],
-                difficulty=d["difficulty"], status=d["status"], is_mock=bool(d["is_mock"]),
-                round=user_turns, coach=d["coach"], spent_inr=round(st.spent(did), 2),
+                difficulty=d["difficulty"], status=d["status"], is_mock=bool(d["is_mock"]), focus=d["focus"],
+                round=sum(t["who"] == "user" for t in turns), coach=d["coach"], spent_inr=round(st.spent(did), 2),
+                voice_live=bool(v and v["sarvam_id"]), drills=st.drills(did),
                 pace_wpm=wpm,              # measured: your words / your recorded seconds
-                turns=[dict(id=t["id"], n=t["n"], who=t["who"], text=t["text"], seconds=t["seconds"],
+                turns=[dict(id=t["id"], n=t["n"], who=t["who"], text=t["text"], seconds=t["seconds"], wait_ms=t["wait_ms"],
                             audio=f"/api/debates/{did}/audio/{t['id']}.wav" if t["audio_file"] else None)
                        for t in turns])
 
 
 @app.get("/api/debates/{did}")
-def get_debate(did: str):
-    return state(did)
+def get_debate(did: str, sid: str = Depends(session)):
+    return state(did, sid)
 
 
 @app.get("/api/debates")
-def list_debates():
-    return st.debates()
+def list_debates(sid: str = Depends(session)):
+    return [{k: v for k, v in d.items() if k != "owner"} for d in my_debates(sid)]
 
 
-def opponent_reply(did, d):
-    """Sarvam 105B writes the reply; the user's cloned voice speaks it."""
+def live_voice(d):
     v = st.voice(d["voice_id"])
     if not v or not v["sarvam_id"]: raise HTTPException(400, "The voice for this debate was deleted.")
-    turns = st.turns(did)
-    msgs = D.opponent_messages(d, turns)
-    guard(did, D.REPLY_CHARS / 1000 * D.INR_PER_1000_CLONE_CHARS + 0.05)
-    text = D.trim(errors(lambda: api().chat(msgs)))
-    if not text: raise HTTPException(502, "The opponent had nothing to say. Try again.")
-    st.log_call(did, "chat", len(text), D.chat_cost(msgs, text), api().is_mock)
-    wav = errors(lambda: api().speak(v["sarvam_id"], text, D.LANGS[d["language"]]))
-    st.log_call(did, "clone", len(text), len(text) / 1000 * D.INR_PER_1000_CLONE_CHARS, api().is_mock)
+    return v
+
+
+def exchange(did, sid, d, text, seconds, started):
+    """Sarvam 105B answers and the cloned voice speaks it. Nothing is saved unless both work."""
+    v, turns = live_voice(d), st.turns(did)
     n = len(turns) + 1
-    f = AUDIO / did / f"{n}.wav"; f.parent.mkdir(parents=True, exist_ok=True); f.write_bytes(wav)
-    secs = wav_info(wav)["seconds"] if wav[:4] == b"RIFF" else None
-    st.add_turn(did, n, "opponent", text, str(f), secs)
+    guard(did, D.REPLY_CHARS / 1000 * D.INR_PER_1000_CLONE_CHARS + 0.05, sid)
+    reply = D.trim(ask(did, sid, D.opponent_messages(d, turns + [dict(who="user", text=text)])))
+    if not reply: raise HTTPException(502, "The opponent had nothing to say. Try again.")
+    f = AUDIO / did / f"{n + 1}.wav"
+    secs = say(did, sid, v, reply, d["language"], f)
+    done = sum(t["who"] == "user" for t in turns) + 1 >= d["rounds"]      # the opponent gets the last word
+    st.add_exchange(did, text, seconds, reply, str(f), secs, int((time.time() - started) * 1000), done)
+    return state(did, sid)
 
 
-def after_user_turn(did, d, text, seconds=None):
+def live_debate(did, sid):
+    d = need(st.debate(did), "debate", sid)
     if d["status"] != "live": raise HTTPException(400, "This debate is over.")
-    turns = st.turns(did)
-    st.add_turn(did, len(turns) + 1, "user", text, None, seconds)
-    if sum(t["who"] == "user" for t in st.turns(did)) >= d["rounds"]:
-        opponent_reply(did, d)            # the opponent gets the last word, then it ends
-        st.set_debate(did, status="done")
-    else:
-        opponent_reply(did, d)
-    return state(did)
+    return d
+
+
+def read_turn(file):
+    data = file.file.read(8 * 1024 * 1024)
+    try:
+        return data, check_turn(data)["seconds"]
+    except BadAudio as e:
+        raise HTTPException(400, str(e))
 
 
 @app.post("/api/debates/{did}/turn")
-async def voice_turn(did: str, file: UploadFile = File(...)):
-    d = need(st.debate(did), "debate")
-    if d["status"] != "live": raise HTTPException(400, "This debate is over.")
-    data = await file.read(8 * 1024 * 1024)
-    try:
-        info = check_turn(data)
-    except BadAudio as e:
-        raise HTTPException(400, str(e))
-    guard(did, info["seconds"] / 60 * D.INR_PER_STT_MIN + D.REPLY_CHARS / 1000 * D.INR_PER_1000_CLONE_CHARS)
-    lang = D.LANGS[d["language"]]
-    mode = "codemix" if d["language"] == "hinglish" else "transcribe"
-    text = " ".join(errors(lambda: api().transcribe(piece, lang, mode)).strip() for piece in split_wav(data)).strip()
-    st.log_call(did, "stt", info["seconds"], info["seconds"] / 60 * D.INR_PER_STT_MIN, api().is_mock)
-    if not text: raise HTTPException(400, "We could not hear any words. Try again, closer to the mic.")
-    return after_user_turn(did, d, text, info["seconds"])
+def voice_turn(did: str, file: UploadFile = File(...), sid: str = Depends(session)):
+    with one_at_a_time(did):
+        started, d = time.time(), live_debate(did, sid)
+        live_voice(d)
+        data, secs = read_turn(file)
+        guard(did, secs / 60 * D.INR_PER_STT_MIN + D.REPLY_CHARS / 1000 * D.INR_PER_1000_CLONE_CHARS + 0.05, sid)
+        return exchange(did, sid, d, hear(did, sid, data, secs, d["language"]), secs, started)
 
 
 class TextTurn(BaseModel):
@@ -218,40 +313,82 @@ class TextTurn(BaseModel):
 
 
 @app.post("/api/debates/{did}/text-turn")
-def text_turn(did: str, q: TextTurn):
+def text_turn(did: str, q: TextTurn, sid: str = Depends(session)):
     """Typed turn: for when the mic is not available."""
-    d = need(st.debate(did), "debate")
-    t = q.text.strip()
-    if not 2 <= len(t) <= 1000: raise HTTPException(400, "Say something (up to 1000 characters).")
-    return after_user_turn(did, d, t)
+    with one_at_a_time(did):
+        d, t = live_debate(did, sid), q.text.strip()
+        if not 2 <= len(t) <= 1000: raise HTTPException(400, "Say something (up to 1000 characters).")
+        return exchange(did, sid, d, t, None, time.time())
 
 
 @app.post("/api/debates/{did}/end")
-def end(did: str):
-    need(st.debate(did), "debate"); st.set_debate(did, status="done"); return state(did)
+def end(did: str, sid: str = Depends(session)):
+    need(st.debate(did), "debate", sid); st.set_debate(did, status="done"); return state(did, sid)
 
 
+# ------------------------------------------------------------------ coach
 @app.post("/api/debates/{did}/coach")
-def coach(did: str):
-    d = need(st.debate(did), "debate")
-    if d["coach"]: return state(did)
-    turns = st.turns(did)
-    if not any(t["who"] == "user" for t in turns): raise HTTPException(400, "Say at least one thing first.")
-    msgs = D.coach_messages(d, turns)
-    guard(did, 0.05)
-    raw = errors(lambda: api().chat(msgs, max_tokens=1500, temperature=0.2))
-    st.log_call(did, "chat", len(raw), D.chat_cost(msgs, raw), api().is_mock)
-    try:
-        c = D.parse_coach(raw)
-    except (ValueError, TypeError):
-        raise HTTPException(502, "The coach's answer could not be read. Try again.")
-    c["judged_by"] = "Sarvam 105B (AI judge)" if not api().is_mock else "MOCK"
-    st.set_debate(did, coach=c, status="done")
-    return state(did)
+def coach(did: str, sid: str = Depends(session)):
+    with one_at_a_time(did):
+        d = need(st.debate(did), "debate", sid)
+        if d["coach"]: return state(did, sid)
+        turns = st.turns(did)
+        if not turns: raise HTTPException(400, "Say at least one thing first.")
+        guard(did, 0.2, sid)
+        c = ask_json(did, sid, D.coach_messages(d, turns), lambda t: D.parse_coach(t, turns), max_tokens=2000, temperature=0.2)
+        c["judged_by"] = "MOCK" if api().is_mock else "Sarvam 105B (AI judge)"
+        st.set_debate(did, coach=c, status="done")
+        return state(did, sid)
+
+
+def moment_of(did, i, sid):
+    d = need(st.debate(did), "debate", sid)
+    m = (d["coach"] or {}).get("moments", [])
+    if not 0 <= i < len(m): raise HTTPException(404, "no such moment")
+    return d, m[i]
+
+
+@app.post("/api/debates/{did}/moments/{i}/say")
+def say_better(did: str, i: int, sid: str = Depends(session)):
+    """The improved line, spoken in the user's own voice. Made once, then replayed."""
+    with one_at_a_time(did):
+        d, m = moment_of(did, i, sid)
+        if not m["better"]: raise HTTPException(400, "There is no better line for this one.")
+        f = better_file(did, i)
+        if not f.exists():
+            v = live_voice(d)
+            guard(did, len(m["better"]) / 1000 * D.INR_PER_1000_CLONE_CHARS, sid)
+            say(did, sid, v, m["better"], d["language"], f)
+        return dict(audio=f"/api/debates/{did}/moments/{i}.wav")
+
+
+@app.get("/api/debates/{did}/moments/{i}.wav")
+def better_audio(did: str, i: int, sid: str = Depends(session)):
+    moment_of(did, i, sid)
+    if not better_file(did, i).exists(): raise HTTPException(404, "no audio")
+    return FileResponse(better_file(did, i), media_type="audio/wav")
+
+
+@app.post("/api/debates/{did}/moments/{i}/drill")
+def drill(did: str, i: int, file: UploadFile | None = File(None), text: str = Form(""), sid: str = Depends(session)):
+    """The user says the weak line again; the coach scores both attempts."""
+    with one_at_a_time(did):
+        d, m = moment_of(did, i, sid)
+        said = text.strip()[:1000]
+        if file:
+            data, secs = read_turn(file)
+            guard(did, secs / 60 * D.INR_PER_STT_MIN + 0.05, sid)
+            said = hear(did, sid, data, secs, d["language"])
+        elif len(said) < 2: raise HTTPException(400, "Say or type your new version.")
+        guard(did, 0.05, sid)
+        r = ask_json(did, sid, D.drill_messages(d, m, said), D.parse_drill, max_tokens=400, temperature=0.2)
+        st.add_drill(did, i, said, **r)
+        return state(did, sid)
 
 
 @app.get("/api/debates/{did}/audio/{tid}.wav")
-def audio(did: str, tid: int):
+def audio(did: str, tid: int, sid: str = Depends(session)):
+    need(st.debate(did), "debate", sid)
     t = next((x for x in st.turns(did) if x["id"] == tid and x["audio_file"]), None)
     if not t or not Path(t["audio_file"]).exists(): raise HTTPException(404, "no audio")
     return FileResponse(t["audio_file"], media_type="audio/wav")
@@ -265,5 +402,6 @@ if WEB.exists():
 
     @app.get("/{path:path}")
     def spa(path: str):
+        if path.startswith("api/"): raise HTTPException(404, "no such endpoint")
         f = WEB / path
         return FileResponse(f if path and f.is_file() and WEB in f.resolve().parents else WEB / "index.html")

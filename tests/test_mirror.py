@@ -89,7 +89,9 @@ def test_spending_cap_blocks_real_calls(client, monkeypatch):
 def test_trim_and_coach_parse():
     long = "यह पहला वाक्य है। " * 60
     t = D.trim(long); assert len(t) <= D.REPLY_CHARS and t.endswith("।")
-    j = D.parse_coach('noise {"scores":{"clarity":12,"evidence":"7","rebuttal":3,"logic":-1},"winner":"x","moments":[{"turn":1,"quote":"q"}],"practise":["a","b","c","d"]} tail')
+    turns = [dict(n=1, who="user", text="a q, b"), dict(n=2, who="opponent", text="only the opponent")]
+    j = D.parse_coach('noise {"scores":{"clarity":12,"evidence":"7","rebuttal":3,"logic":-1},"winner":"x","moments":[{"turn":9,"quote":"Q b"},{"turn":1,"quote":"only the opponent"},{"quote":"never said"}],"practise":["a","b","c","d"]} tail', turns)
+    assert [(m["turn"], m["quote"]) for m in j["moments"]] == [(1, "Q b")]      # invented quotes are dropped
     assert j["scores"] == dict(clarity=10, evidence=7, rebuttal=3, logic=0) and j["winner"] == "draw" and len(j["practise"]) == 3
 
 
@@ -97,3 +99,58 @@ def test_voices_api_wrapper_is_unwrapped():
     from mirror.sarvam import unwrap
     assert unwrap({"status": "success", "data": {"voice_id": "svc-1"}}) == {"voice_id": "svc-1"}
     assert unwrap({"transcript": "x"}) == {"transcript": "x"}
+
+
+def debate(c, **kw):
+    return c.post("/api/debates", json=dict(voice_id=voice(c).json()["id"], topic="school uniform", **kw)).json()
+
+
+def test_failed_reply_does_not_use_up_the_round(client):
+    from mirror.sarvam import ApiError
+    c, mock, _ = client
+    d = debate(c); ok = mock.speak
+    def broken(*a): raise ApiError("down")
+    mock.speak = broken
+    assert c.post(f"/api/debates/{d['id']}/text-turn", json=dict(text="my point")).status_code == 502
+    d = c.get(f"/api/debates/{d['id']}").json(); assert d["round"] == 0 and d["turns"] == []
+    mock.speak = ok
+    d = c.post(f"/api/debates/{d['id']}/text-turn", json=dict(text="my point")).json()
+    assert d["round"] == 1 and len(d["turns"]) == 2 and d["turns"][1]["wait_ms"] is not None
+
+
+def test_another_browser_sees_nothing(client):
+    c, _, S = client
+    d = debate(c); d = c.post(f"/api/debates/{d['id']}/text-turn", json=dict(text="my point")).json()
+    other = TestClient(S.app); vid = c.get("/api/voice").json()["id"]
+    assert other.get("/api/debates").json() == [] and other.get("/api/voice").json() is None
+    for r in (other.get(f"/api/debates/{d['id']}"), other.get(d["turns"][1]["audio"]), other.delete(f"/api/voice/{vid}"),
+              other.post(f"/api/debates/{d['id']}/text-turn", json=dict(text="hi there"))):
+        assert r.status_code == 404
+    assert c.get(d["turns"][1]["audio"]).status_code == 200
+
+
+def test_drill_better_line_focus_and_delete_removes_clips(client):
+    c, mock, S = client
+    d = debate(c); assert d["focus"] is None
+    url = f"/api/debates/{d['id']}"
+    c.post(url + "/turn", files={"file": ("t.wav", tone_wav(2), "audio/wav")})
+    assert len(c.post(url + "/coach").json()["coach"]["moments"]) == 1
+    a = c.post(url + "/moments/0/say").json()["audio"]; n = mock.calls.count("speak")
+    c.post(url + "/moments/0/say"); assert mock.calls.count("speak") == n        # made once
+    assert c.get(a).status_code == 200
+    r = c.post(url + "/moments/0/drill", files={"file": ("t.wav", tone_wav(2), "audio/wav")}).json()
+    assert (r["drills"][0]["before"], r["drills"][0]["after"]) == (4, 6)
+    assert c.post(url + "/moments/5/say").status_code == 404
+    nd = c.post("/api/debates", json=dict(voice_id=c.get("/api/voice").json()["id"], topic="next one")).json()
+    assert nd["focus"] == "clarity"                                             # lowest score, first on a tie
+    assert (S.AUDIO / d["id"]).exists()
+    c.delete(f"/api/voice/{c.get('/api/voice').json()['id']}")
+    assert not (S.AUDIO / d["id"]).exists() and c.get(a).status_code == 404 and not c.get(url).json()["voice_live"]
+
+
+def test_session_cap(client):
+    c, mock, S = client
+    d = debate(c); mock.is_mock = False
+    S.st.log_call("elsewhere", "clone", 1, D.SESSION_CAP_INR, False, c.cookies["mirror_sid"])
+    r = c.post(f"/api/debates/{d['id']}/text-turn", json=dict(text="my point"))
+    assert r.status_code == 403 and "session" in r.json()["detail"]

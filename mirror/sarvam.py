@@ -1,12 +1,14 @@
 """Sarvam REST API: voice cloning, Saaras speech-to-text and Sarvam 105B chat.
 The key is read from SARVAM_API_KEY on the server and is never printed, logged or sent to the browser."""
 import base64
+import logging
 import os
 import re
 import time
 
 API = "https://api.sarvam.ai"
 RETRY = (429, 500, 502, 503, 504)
+log = logging.getLogger("uvicorn.error")
 
 
 class OutOfCredits(Exception):
@@ -35,19 +37,22 @@ class Sarvam:
         self.s.headers["api-subscription-key"] = key
         self.chat_model, self.stt_model = chat_model, stt_model
 
-    def _req(self, method, path, tries=4, timeout=90, **kw):
+    def _req(self, method, path, tries=3, timeout=30, **kw):
         r = None
         for k in range(tries):
             try:
                 r = self.s.request(method, API + path, timeout=timeout, **kw)
             except OSError as e:
                 if k == tries - 1: raise ApiError(f"{path}: network error {type(e).__name__}") from None
+                log.warning("sarvam %s: %s, attempt %d", path, type(e).__name__, k + 1)
                 time.sleep(2 ** k); continue
             if r.status_code in (200, 201): return unwrap(r.json() if r.content else {})
             if r.status_code == 402: raise OutOfCredits(f"{path}: out of credits")
             if r.status_code not in RETRY: raise ApiError(f"{path} -> {r.status_code}: {r.text[:300]}")
+            log.warning("sarvam %s: HTTP %d, attempt %d", path, r.status_code, k + 1)
+            if k == tries - 1: break
             wait = r.headers.get("Retry-After")
-            time.sleep(float(wait) if wait and wait.replace(".", "").isdigit() else 2 ** k)
+            time.sleep(min(10.0, float(wait)) if wait and wait.replace(".", "", 1).isdigit() else 2 ** k)
         raise ApiError(f"{path} still failing: {r.status_code if r is not None else 'no response'}")
 
     # ---- voice cloning

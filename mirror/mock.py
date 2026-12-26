@@ -38,8 +38,10 @@ class MockSarvam:
 
     def chat(self, messages, max_tokens=600, temperature=0.7):
         self.calls.append("chat")
+        if "said it again" in messages[0]["content"]:
+            return json.dumps(dict(before=4, after=6, feedback="MOCK feedback."))
         if "debate coach" in messages[0]["content"]:
             return json.dumps(dict(scores=dict(clarity=5, evidence=5, rebuttal=5, logic=5), winner="draw",
-                                   verdict="MOCK verdict.", moments=[dict(turn=1, quote="MOCK", tag="unclear", better="MOCK")],
+                                   verdict="MOCK verdict.", moments=[dict(turn=1, quote="यह mock transcript है", tag="unclear", why="MOCK reason.", better="MOCK better line.")],
                                    practise=["MOCK tip 1", "MOCK tip 2", "MOCK tip 3"]), ensure_ascii=False)
         return "MOCK: यह mock जवाब है। Real Sarvam से नहीं आया।"
