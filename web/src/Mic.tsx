@@ -37,10 +37,10 @@ export default function Mic({ max, min = 0.6, label, disabled, onDone }: {
 
   return (
     <div className="micrec">
-      <button className={`btn ${on ? 'danger' : 'primary'}`} disabled={disabled} onClick={on ? stop : start}>
+      <button className={`btn ${on ? 'alt' : 'sun'}`} disabled={disabled} onClick={on ? stop : start}>
         {on ? `Stop · ${Math.ceil(left)} s left` : label}
       </button>
-      {on && <Bars levels={levels} color="#FFB347" label="Your live microphone level" />}
+      {on && <Bars levels={levels} label="Your live microphone level" />}
       {err && <span className="err" role="alert">{err}</span>}
     </div>
   )

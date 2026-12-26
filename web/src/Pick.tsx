@@ -1,13 +1,14 @@
 import { useState } from 'react'
+import Go from './Go'
 import { post, savedVoice, setTurnSeconds, type Debate } from './api'
 
 const TOPICS = [
-  { lang: 'HINDI', t: 'क्या स्कूल यूनिफॉर्म ज़रूरी है?', d: 'Equality and discipline vs self-expression.' },
-  { lang: 'ENGLISH', t: 'Should homework be banned?', d: 'Rest and play vs daily practice.' },
-  { lang: 'ENGLISH', t: 'Work from home is better than the office', d: 'Flexibility vs mentoring and teamwork.' },
-  { lang: 'HINDI', t: 'क्या AI से रोज़गार कम होंगे?', d: 'Automation vs new kinds of work.' },
-  { lang: 'ENGLISH', t: "Cricket shouldn't overshadow other sports", d: 'Money and viewers vs a wider sporting culture.' },
-  { lang: 'HINDI', t: 'क्या कॉलेज डिग्री अब भी ज़रूरी है?', d: 'Skills-first hiring vs a broad education.' },
+  'क्या स्कूल यूनिफॉर्म ज़रूरी है?',
+  'Should homework be banned?',
+  'Work from home is better than the office',
+  'क्या AI से रोज़गार कम होंगे?',
+  "Cricket shouldn't overshadow other sports",
+  'क्या कॉलेज डिग्री अब भी ज़रूरी है?',
 ]
 
 function seg<T extends string | number>(val: T, set: (v: T) => void, opts: [T, string][], label: string) {
@@ -19,7 +20,7 @@ function seg<T extends string | number>(val: T, set: (v: T) => void, opts: [T, s
 }
 
 export default function Pick({ go }: { go: (h: string) => void }) {
-  const [topic, setTopic] = useState(TOPICS[0].t)
+  const [topic, setTopic] = useState(TOPICS[0])
   const [own, setOwn] = useState('')
   const [side, setSide] = useState<'for' | 'against'>('for')
   const [language, setLanguage] = useState('hinglish')
@@ -43,56 +44,36 @@ export default function Pick({ go }: { go: (h: string) => void }) {
   }
 
   return (
-    <div className="page">
-      <div className="row between" style={{ alignItems: 'flex-end' }}>
-        <div>
-          <div className="eyebrow">Match setup</div>
-          <h1 className="big">PICK THE FIGHT</h1>
+    <main>
+      <section style={{ padding: '40px 0 48px' }}>
+        <h1 style={{ padding: '0 32px 22px', fontSize: 22, fontWeight: 700 }}>Choose a motion</h1>
+        <div className="motions">
+          {TOPICS.map((t) => <button key={t} className="topic" aria-pressed={!own.trim() && topic === t} onClick={() => { setTopic(t); setOwn('') }}>{t}</button>)}
         </div>
-        <p className="lead" style={{ maxWidth: 440 }}>Choose a motion, lock your stance and set the rules. Mirror You takes the other side.</p>
-      </div>
-      <h2 className="h">CHOOSE A MOTION</h2>
-      <div className="topics">
-        {TOPICS.map((x) => (
-          <button key={x.t} className="topic" aria-pressed={!own.trim() && topic === x.t} onClick={() => { setTopic(x.t); setOwn('') }}>
-            <span className="lang">{x.lang}</span><span className="t deva">{x.t}</span><span className="d">{x.d}</span>
-          </button>
+        <input className="ownline" aria-label="Your own topic" value={own} maxLength={200} onChange={(e) => setOwn(e.target.value)} placeholder="Or type your own, in Hindi, English or Hinglish" />
+      </section>
+      <section className="duel" role="group" aria-label="Your side">
+        {(['for', 'against'] as const).map((x) => (
+          <button key={x} aria-pressed={side === x} onClick={() => setSide(x)}><span>{side === x ? 'You argue' : 'Your mirror argues'}</span><b className="x1">{x}</b></button>
         ))}
-      </div>
-      <label style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 14, fontWeight: 600 }}>
-        Or write your own topic
-        <input className="own deva" value={own} maxLength={200} onChange={(e) => setOwn(e.target.value)} placeholder="Type any debate topic in Hindi, English or Hinglish…" />
-      </label>
-      <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-        <div className="row between"><h2 className="h">CHOOSE YOUR SIDE</h2>
-          <span className="note" style={{ color: 'var(--cyan)' }}>Mirror You argues {side === 'for' ? 'AGAINST' : 'FOR'}</span></div>
-        <div className="sides">
-          <button className="side" aria-pressed={side === 'for'} onClick={() => setSide('for')}><b>I ARGUE FOR</b>You defend the motion</button>
-          <button className="side" aria-pressed={side === 'against'} onClick={() => setSide('against')}><b>I ARGUE AGAINST</b>You challenge the motion</button>
-        </div>
       </section>
-      <section className="card rules">
-        <div><div className="k">LANGUAGE</div>{seg<string>(language, setLanguage, [['hindi', 'Hindi'], ['english', 'English'], ['hinglish', 'Hinglish']], 'Language')}</div>
-        <div><div className="k">ROUNDS</div>{seg<number>(rounds, setRounds, [[3, '3'], [5, '5'], [7, '7']], 'Rounds')}</div>
-        <div><div className="k">DIFFICULTY</div>{seg<string>(difficulty, setDifficulty, [['friendly', 'Friendly'], ['sharp', 'Sharp'], ['ruthless', 'Ruthless']], 'Difficulty')}</div>
-        <div><div className="k">TIME PER TURN</div>{seg<number>(secs, setSecs, [[30, '30 s'], [60, '60 s']], 'Time per turn')}</div>
+      <section className="band rules" style={{ background: 'var(--cream)', color: 'var(--ink)' }}>
+        <div><div className="k">Language</div>{seg<string>(language, setLanguage, [['hindi', 'Hindi'], ['english', 'English'], ['hinglish', 'Hinglish']], 'Language')}</div>
+        <div><div className="k">Rounds</div>{seg<number>(rounds, setRounds, [[3, '3'], [5, '5'], [7, '7']], 'Rounds')}</div>
+        <div><div className="k">Opponent</div>{seg<string>(difficulty, setDifficulty, [['friendly', 'Friendly'], ['sharp', 'Sharp'], ['ruthless', 'Ruthless']], 'Difficulty')}</div>
+        <div><div className="k">Each turn</div>{seg<number>(secs, setSecs, [[30, '30 s'], [60, '60 s']], 'Time per turn')}</div>
       </section>
-      <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <div className="row between"><h2 className="h">YOUR OPPONENT'S VOICE</h2>
-          {voice && <div className="seg" role="group" aria-label="Opponent's voice">
-            <button aria-pressed={!fresh} onClick={() => setFresh(false)}>My saved voice</button>
-            <button aria-pressed={fresh} onClick={() => setFresh(true)}>Learn it live</button></div>}</div>
-        {live ? <>
-          <p className="lead">Nothing to upload. Mirror You learns your voice while you make your first point. Speak for about 12 seconds or more.</p>
+      <section className="band p split">
+        <div><h2>{live ? 'It learns your voice as you talk' : 'It has your voice'}</h2>
+          {voice && <button className="btn quiet" onClick={() => setFresh(!fresh)}>{fresh ? 'Use my saved voice' : 'Learn it again live'}</button>}</div>
+        {live ? <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <label className="check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
             <span>I will be the one speaking, and I agree to my voice being cloned for this app.</span></label>
-          <a href="#/setup" className="note">Or make it from a recording or WAV file</a>
-        </> : <p className="lead">Mirror You will speak in the voice you already gave.</p>}
+          <p className="note">Make your first point about 12 seconds or longer. <a href="#/setup">Use a recording instead</a></p>
+        </div> : <p style={{ fontWeight: 600, fontSize: 20 }}>Mirror You will speak in the voice you already gave.</p>}
       </section>
-      <div className="row" style={{ justifyContent: 'flex-end' }}>
-        {err && <span className="err" role="alert">{err}</span>}
-        <button className="btn cta" disabled={busy || motion.length < 3 || (live && !consent)} onClick={start}>{busy ? 'SETTING UP…' : 'ENTER THE STAGE'}</button>
-      </div>
-    </div>
+      {err && <div className="err" role="alert">{err}</div>}
+      <Go tone="y" disabled={busy || motion.length < 3 || (live && !consent)} onClick={start}>{busy ? 'Setting up…' : live && !consent ? 'Tick the box first' : 'Enter the stage'}</Go>
+    </main>
   )
 }

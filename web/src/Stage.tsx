@@ -1,18 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
 import { get, post, postForm, saveVoice, SKILLS, turnSeconds, type Debate } from './api'
 import { firstSeconds, playWithLevels, startRecording, type Recorder } from './audio'
-import Bars from './Bars'
+import { Arrow } from './Go'
 
 const LEARN_AT = 12      // seconds of speech after which the voice is cloned, while the user is still talking
 const LEARN_MIN = 6
 type Phase = 'idle' | 'recording' | 'thinking' | 'speaking'
 const fmt = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
-function Person({ who }: { who: 'you' | 'mirror' }) {
+/** Where your colour meets the mirror's. Each strip is one slice of the real sound, pushing into the other side. */
+function Seam({ you, mir }: { you: number[] | null; mir: number[] | null }) {
+  const lv = you ?? mir
+  if (!lv) return (      // nobody is speaking: a still, stepped edge
+    <div className="seam" aria-hidden="true">
+      <i style={{ left: 'var(--x)', top: '34%', width: '9%', height: '13%', background: 'var(--you)' }} />
+      <i style={{ left: 'var(--x)', top: '47%', width: '4%', height: '7%', background: 'var(--you)' }} />
+      <i style={{ right: 'calc(100% - var(--x))', top: '61%', width: '6%', height: '10%', background: 'var(--mir)' }} />
+    </div>
+  )
   return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={who === 'mirror' ? { transform: 'scaleX(-1)' } : undefined}>
-      <circle cx="12" cy="8" r="4" /><path d="M4 20c0-4 4-6 8-6s8 2 8 6z" />
-    </svg>
+    <div className="seam" aria-hidden="true">
+      {lv.map((v, i) => <i key={i} style={{ top: `${(i * 100) / lv.length}%`, height: `${100 / lv.length + 0.2}%`, width: `${v * 34}%`,
+        ...(you ? { left: 'var(--x)', background: 'var(--you)' } : { right: 'calc(100% - var(--x))', background: 'var(--mir)' }) }} />)}
+    </div>
   )
 }
 
@@ -42,7 +52,7 @@ export default function Stage({ id, go }: { id: string; go: (h: string) => void 
     setLearning('busy')
     const f = new FormData()
     f.append('file', sample, 'voice.wav'); f.append('consent', 'true'); f.append('debate_id', id); f.append('language', d!.language)
-    clone.current = postForm<{ id: string }>('/api/voice', f).then((v) => { saveVoice(v.id); setLearning('ready') })
+    clone.current = postForm<{ id: string }>('/api/voice', f).then((v) => { saveVoice(v.id); setLearning('ready'); dispatchEvent(new Event('voice')) })
     clone.current.catch(() => { clone.current = null; setLearning('') })
   }
   const mustLearn = () => !!d?.needs_voice && learning !== 'ready'
@@ -81,7 +91,7 @@ export default function Stage({ id, go }: { id: string; go: (h: string) => void 
       startedAt.current = performance.now(); setLeft(limit); setPhase('recording')
       cancelAnimationFrame(raf.current); raf.current = requestAnimationFrame(loop)
     } catch {
-      setErr('Microphone not available. Allow mic access, or type your turn below.')
+      setErr('Microphone not available. Allow mic access, or type your turn.')
     }
   }
 
@@ -135,94 +145,64 @@ export default function Stage({ id, go }: { id: string; go: (h: string) => void 
     catch (e) { setErr((e as Error).message); setPhase('idle') }
   }
 
-  if (err && !d) return <div className="page"><div className="empty err">{err}</div></div>
-  if (!d) return <div className="page"><div className="empty">Loading the stage…</div></div>
+  if (err && !d) return <div className="empty err">{err}</div>
+  if (!d) return <div className="empty">Loading the stage…</div>
 
-  const done = d.status === 'done'
-  const youSide = d.side === 'for' ? 'FOR' : 'AGAINST', mirSide = d.side === 'for' ? 'AGAINST' : 'FOR'
-  const label = { idle: done ? 'debate over' : 'your turn', recording: 'listening…', thinking: 'thinking…', speaking: 'speaking…' }[phase]
-  const lastWait = [...d.turns].reverse().find((t) => t.wait_ms)?.wait_ms
-  const lastUser = [...d.turns].reverse().find((t) => t.who === 'user')
+  const done = d.status === 'done', other = d.side === 'for' ? 'against' : 'for'
+  const last = (who: string) => [...d.turns].reverse().find((t) => t.who === who)
+  const mine = last('user'), theirs = last('opponent'), wait = theirs?.wait_ms
+  const learnt = learning === 'ready'
+  const state = phase === 'speaking' ? 'Speaking in your voice'
+    : d.needs_voice && !learnt ? (learning ? 'Learning your voice…' : 'Waiting to hear you')
+    : d.needs_voice && phase === 'recording' ? 'Got your voice. Keep going!'
+    : phase === 'thinking' ? 'Preparing a rebuttal…' : phase === 'recording' ? 'Listening' : done ? 'Debate over' : 'Your turn'
 
   return (
-    <div className="page wide">
-      <div className="stagebar">
-        <div className="row"><span className="pill">Round {Math.min(d.round + (done ? 0 : 1), d.rounds)} of {d.rounds}</span>
-          <span className="pill">{d.difficulty}</span>
-          {d.focus && <span className="pill live" style={{ color: 'var(--amber)' }}>Pressing your {SKILLS[d.focus].toLowerCase()}</span>}</div>
-        <div className="motion"><div className="k">LIVE MOTION · {d.language.toUpperCase()}</div><div className="t">{d.topic}</div></div>
-        <div className={`timer ${phase === 'recording' && left <= 10 ? 'low' : ''}`} aria-label="Time left in your turn">
-          <span style={{ width: 10, height: 10, borderRadius: '50%', background: phase === 'recording' ? '#FFB347' : '#4A454E' }} />{fmt(left)}
-        </div>
+    <main>
+      <div className="strip d">
+        <div className="note"><b>Round {Math.min(d.round + (done ? 0 : 1), d.rounds)} of {d.rounds}</b>
+          {d.focus && <div style={{ color: 'var(--mir)' }}>Pressing your {SKILLS[d.focus].toLowerCase()}</div>}</div>
+        <h1 className="t">{d.topic}</h1>
+        <div className={`timer x1 num ${phase === 'recording' && left <= 10 ? 'low' : ''}`} aria-label="Time left in your turn">{fmt(left)}</div>
       </div>
-
-      <div className="stage">
-        <section className={`side-panel you ${phase === 'speaking' ? 'dim' : ''}`} aria-label="You">
-          <div className="who" style={{ color: 'var(--amber)' }}>
-            <span className="av"><Person who="you" /></span>
-            <span><b>YOU</b><small>Live mic</small></span>
-            <span className="stance" style={{ background: 'var(--amber)', color: 'var(--on-amber)' }}>{youSide}</span>
-          </div>
-          <div style={{ marginTop: 'auto' }} />
-          <Bars levels={youLv} color="#FFB347" label="Your live microphone level" />
-          <button className={`mic ${phase === 'recording' ? 'rec' : ''}`} disabled={done || phase === 'thinking' || phase === 'speaking'}
-            onClick={() => (phase === 'recording' ? stopRec() : startRec())} aria-label={phase === 'recording' ? 'Stop and send your turn' : 'Start speaking'}>
-            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
-              {phase === 'recording' ? <rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" /> : <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></>}
-            </svg>
-            {phase === 'recording' ? 'TAP TO SEND' : 'TAP TO SPEAK'}
-          </button>
-          <div className="note" style={{ textAlign: 'center' }}>Up to {limit} s per turn · or press Space</div>
-          <div style={{ marginBottom: 'auto' }} />
-          <div className="foot"><span style={{ color: 'var(--amber)' }}>{done ? 'Debate over' : phase === 'recording' ? 'Your turn' : 'Ready'}</span>
-            <span className="mono note">{d.pace_wpm ? `${d.pace_wpm} words/min` : lastUser ? '' : 'pace: after your first turn'}</span></div>
-        </section>
-
-        <section className="center" aria-label="Transcript">
-          <div className="statebar"><span className="pill" aria-live="polite">{label}</span></div>
-          <div className="transcript">
-            {d.turns.length === 0 && <div className="note" style={{ textAlign: 'center', padding: 24 }}>{d.needs_voice ? 'You open. Make your first point: Mirror You learns your voice while you talk.' : 'You open. Make your first point.'}</div>}
-            {d.turns.map((t) => (
-              <div key={t.id} className={`bub ${t.who === 'user' ? 'you' : 'mirror'}`}>
-                <div className="m"><span>{t.who === 'user' ? 'YOU' : 'MIRROR YOU'} · TURN {Math.ceil(t.n / 2)}</span>
-                  {t.seconds ? <span className="mono">{fmt(t.seconds)}</span> : null}</div>
-                <div className="x">{t.text}</div>
-                {t.audio && <button className="btn" style={{ minHeight: 36, padding: '0 12px', alignSelf: 'flex-end', fontSize: 13 }}
-                  onClick={() => speak(t.audio!)} disabled={phase !== 'idle'}>Replay</button>}
-              </div>
-            ))}
-          </div>
-          {!done && !d.needs_voice && (
-            <div className="typed">
-              <input aria-label="Type your turn instead" placeholder="No mic? Type your turn…" className="deva" value={typed}
-                onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && phase === 'idle' && sendTyped()} disabled={phase !== 'idle'} />
-              <button className="btn" onClick={sendTyped} disabled={phase !== 'idle' || !typed.trim()}>Send</button>
-            </div>
-          )}
-          {err && <div className="err" role="alert" style={{ position: 'relative', zIndex: 1 }}>{err}
-            {unsent && <> Your round is safe. <button className="btn" style={{ minHeight: 36 }} onClick={() => send(unsent)}>Send again</button></>}</div>}
-          <div className="controls">
-            {done ? <button className="btn primary" onClick={finish}>See your coach report</button>
-              : <button className="btn danger" onClick={finish} disabled={d.round === 0}>End debate</button>}
+      <div className={`arena ${phase === 'recording' ? 'you-on' : phase === 'speaking' ? 'mir-on' : ''}`}>
+        <div className="ground" /><Seam you={youLv} mir={mirLv} />
+        <section className="half you" aria-label="You">
+          <div><h2>You</h2><div className="stance">argue {d.side}{d.pace_wpm ? `, ${d.pace_wpm} words a minute` : ''}</div></div>
+          <div className="saying">{mine ? mine.text : d.needs_voice ? 'You open. Make your first point: your mirror learns your voice while you talk.' : 'You open. Make your first point.'}</div>
+          <div className="end">
+            {err && <div className="err" role="alert" style={{ maxWidth: 560 }}>{err}
+              {unsent && <> Your round is safe. <button className="btn sun" onClick={() => send(unsent)}>Send again</button></>}</div>}
+            {done ? <button className="mic x1" style={{ fontSize: 50 }} onClick={finish} disabled={phase === 'thinking'}><span>See your coach</span><Arrow /></button> : <>
+              <button className={`mic x1 ${phase === 'recording' ? 'rec' : ''}`} disabled={phase === 'thinking' || phase === 'speaking'}
+                onClick={() => (phase === 'recording' ? stopRec() : startRec())} aria-label={phase === 'recording' ? 'Stop and send your turn' : 'Start speaking'}>
+                <span>{phase === 'recording' ? 'Send' : 'Speak'}</span>
+                <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="4.5" aria-hidden="true"><circle cx="24" cy="24" r="21" />
+                  {phase === 'recording' ? <path d="M17 17h14v14H17z" fill="currentColor" stroke="none" /> : <circle cx="24" cy="24" r="8" fill="currentColor" stroke="none" />}</svg>
+              </button>
+              {!d.needs_voice && <div className="typed">
+                <input aria-label="Type your turn instead" placeholder="Or type your turn" value={typed}
+                  onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && phase === 'idle' && sendTyped()} disabled={phase !== 'idle'} />
+                <button className="btn" onClick={sendTyped} disabled={phase !== 'idle' || !typed.trim()}>Send</button></div>}
+              <div className="row between" style={{ maxWidth: 560 }}><span className="note">Up to {limit} s. Space bar works too.</span>
+                {d.round > 0 && <button className="btn quiet" onClick={finish} disabled={phase === 'thinking'}>End debate</button>}</div>
+            </>}
           </div>
         </section>
-
-        <section className={`side-panel mirror ${phase === 'recording' ? 'dim' : ''}`} aria-label="Mirror You">
-          <div className="who" style={{ color: 'var(--cyan)' }}>
-            <span className="stance" style={{ background: 'var(--cyan)', color: 'var(--on-cyan)', marginLeft: 0, marginRight: 'auto' }}>{mirSide}</span>
-            <span style={{ textAlign: 'right' }}><b>MIRROR YOU</b><small>AI opponent · {d.difficulty}</small></span>
-            <span className="av"><Person who="mirror" /></span>
+        <section className="half mirror" aria-label="Mirror You">
+          <div><h2>Mirror</h2><div className="stance">argues {other}, {d.difficulty}</div></div>
+          {theirs && <div className="saying">{theirs.text}</div>}
+          <div className="end">
+            <div className="state" aria-live="polite">{state}</div>
+            <div className="row"><span className="note">{wait ? `Answered in ${(wait / 1000).toFixed(1)} s. ` : ''}Sarvam 105B argues in your cloned voice.</span>
+              {theirs?.audio && <button className="btn" onClick={() => speak(theirs.audio!)} disabled={phase !== 'idle'}>Replay</button>}</div>
           </div>
-          <div style={{ marginTop: 'auto' }} />
-          <Bars levels={mirLv} color="#5CE1E6" label="Mirror You's voice level" />
-          <div className="row" style={{ justifyContent: 'center' }}>
-            <span className="pill ok">{phase === 'speaking' ? 'Speaking in your voice' : d.needs_voice && learning !== 'ready' ? (learning ? 'Learning your voice…' : 'Waiting to hear you') : d.needs_voice && phase === 'recording' ? 'Got your voice. Keep going!' : phase === 'thinking' ? 'Preparing a rebuttal…' : 'Speaks in your cloned voice'}</span>
-          </div>
-          <div style={{ marginBottom: 'auto' }} />
-          <div className="foot"><span className="note">Sarvam 105B argues · your voice speaks{lastWait ? ` · answered in ${(lastWait / 1000).toFixed(1)} s` : ''}</span>
-            <span style={{ color: 'var(--cyan)' }}>{phase === 'speaking' ? 'On air' : 'Standing by'}</span></div>
         </section>
       </div>
-    </div>
+      {d.turns.length > 2 && <section className="band d"><h2 style={{ marginBottom: 28 }}>Everything said</h2>
+        <div className="said">{d.turns.map((t) => (
+          <div key={t.id} className={t.who === 'user' ? 'y' : 'p'}>{t.text}
+            {t.audio && <div><button className="btn quiet" onClick={() => speak(t.audio!)} disabled={phase !== 'idle'}>Replay</button></div>}</div>))}</div></section>}
+    </main>
   )
 }
