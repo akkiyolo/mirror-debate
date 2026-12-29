@@ -1,6 +1,9 @@
 export type Turn = { id: number; n: number; who: 'user' | 'opponent'; text: string; seconds: number | null; audio: string | null; wait_ms: number | null }
 export type Skill = 'clarity' | 'evidence' | 'rebuttal' | 'logic'
 export const SKILLS: Record<Skill, string> = { clarity: 'Clarity', evidence: 'Evidence', rebuttal: 'Rebuttal', logic: 'Logic' }
+/** The same list as LANGS in mirror/debate.py */
+export const LANGUAGES: [string, string][] = ['Hinglish', 'Hindi', 'English', 'Bengali', 'Tamil', 'Telugu', 'Kannada', 'Malayalam', 'Marathi', 'Gujarati', 'Punjabi', 'Odia']
+  .map((l) => [l.toLowerCase(), l])
 export type Drill = { moment: number; said: string; before: number; after: number; feedback: string }
 export type Coach = {
   scores: Record<Skill, number>

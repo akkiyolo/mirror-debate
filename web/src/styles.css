@@ -73,7 +73,7 @@ h2 { font-weight: 800; font-stretch: 125%; text-transform: uppercase; font-size:
 .duel { display: grid; grid-template-columns: 1fr 1fr; }
 .duel button { border: 0; text-align: left; padding: 30px var(--pad) 24px; background: var(--mir); color: var(--ink); } .duel button[aria-pressed="true"] { background: var(--you); }
 .duel b { display: block; font-size: 116px; } .duel span { font-size: 22px; font-weight: 700; }
-.rules { display: grid; grid-template-columns: 1.3fr .8fr 1.3fr .7fr; gap: 28px; } .rules .k { font-weight: 700; margin-bottom: 8px; }
+.rules { display: grid; grid-template-columns: .8fr 1.3fr .7fr; gap: 28px; } .rules .langs { grid-column: 1 / -1; } .rules .k { font-weight: 700; margin-bottom: 8px; }
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
 
 /* stage: the seam between the two colours is moved by the real voice */

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { postForm, saveVoice } from './api'
+import { LANGUAGES, postForm, saveVoice } from './api'
 import { inspectWav } from './audio'
 import Bars from './Bars'
 import Mic from './Mic'
@@ -67,7 +67,7 @@ export default function Setup({ go }: { go: (h: string) => void }) {
             onDone={(wav) => take(new File([wav], 'my-voice.wav', { type: 'audio/wav' }))} />
           <input ref={input} type="file" accept=".wav,audio/wav,audio/x-wav" hidden onChange={(e) => take(e.target.files?.[0])} />
           <button className="btn quiet" onClick={() => input.current?.click()}>Choose a WAV file</button>
-          <p className="note">WAV, 5 to 15 seconds, under 2 MB, only you speaking. You can also drop it here.</p>
+          <p className="note">WAV, 5 to 15 seconds, under 2 MB, only you speaking. Reading something else in your own language is fine. You can also drop it here.</p>
         </div>
       </section>
       {file && (
@@ -84,7 +84,7 @@ export default function Setup({ go }: { go: (h: string) => void }) {
       <section className="band p split">
         <div><div style={{ fontWeight: 700, marginBottom: 8 }}>Language of your sample</div>
           <div className="seg" role="group" aria-label="Language">
-            {[['hinglish', 'Hinglish'], ['hindi', 'Hindi'], ['english', 'English']].map(([k, l]) =>
+            {LANGUAGES.map(([k, l]) =>
               <button key={k} aria-pressed={lang === k} onClick={() => setLang(k)}>{l}</button>)}</div></div>
         <label className="check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
           <span>This is my own voice and I agree to it being cloned for this app. I can delete it any time from Home.</span></label>

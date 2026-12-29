@@ -89,11 +89,13 @@ class Sarvam:
         return j["transcript"]
 
     # ---- chat
-    def chat(self, messages, max_tokens=600, temperature=0.7, judge=False):
-        """judge=True uses the reasoning model: slower (about 13 s), but its scores repeat from run to run."""
+    def chat(self, messages, max_tokens=600, temperature=0.7, judge=False, as_json=False):
+        """judge=True uses the reasoning model: slower (about 13 s), but its scores repeat from run to run.
+        as_json=True makes the API return valid JSON; without it the fast model forgets quotes around Indian scripts."""
+        extra = dict(response_format={"type": "json_object"}) if as_json else {}
         j = self._req("POST", "/v2/chat/completions", timeout=60 if judge else 30,
                       json=dict(model=self.judge_model if judge else self.chat_model, messages=messages,
-                                                               max_tokens=max_tokens, temperature=temperature))
+                                                               max_tokens=max_tokens, temperature=temperature, **extra))
         return clean_reply(j["choices"][0]["message"]["content"] or "")
 
 

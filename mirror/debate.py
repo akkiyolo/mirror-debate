@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import unicodedata
 
 # Public Sarvam prices (docs, read 25 Dec 2026), INR excluding GST.
 INR_PER_1000_CLONE_CHARS = 2.0
@@ -12,7 +13,9 @@ TOTAL_CAP_INR = float(os.environ.get("MIRROR_TOTAL_CAP_INR", "300"))
 SESSION_CAP_INR = float(os.environ.get("MIRROR_SESSION_CAP_INR", "40"))      # one browser, all its debates
 REPLY_CHARS = 380        # about 25 s of speech; also keeps each clone request far under 1000 chars
 
-LANGS = {"hinglish": "hi-IN", "hindi": "hi-IN", "english": "en-IN"}
+# Languages that voice cloning, Saaras and Sarvam 105B all support. Voice cloning wants od-IN for Odia, not or-IN.
+LANGS = {"hinglish": "hi-IN", "hindi": "hi-IN", "english": "en-IN", "bengali": "bn-IN", "tamil": "ta-IN", "telugu": "te-IN",
+         "kannada": "kn-IN", "malayalam": "ml-IN", "marathi": "mr-IN", "gujarati": "gu-IN", "punjabi": "pa-IN", "odia": "od-IN"}
 STYLE = {
     "friendly": "Be warm and encouraging, but still disagree clearly.",
     "sharp": "Be crisp and confident. Point out weak spots directly.",
@@ -22,6 +25,9 @@ SCRIPT = {
     "hinglish": "Speak natural Hinglish, the way urban Indians talk: Hindi words in Devanagari script, English words in Latin script.",
     "hindi": "Speak simple spoken Hindi in Devanagari script.",
     "english": "Speak clear Indian English.",
+    **{k: f"Speak simple, everyday spoken {k.title()}, always in {script} script, whatever language the topic is written in."
+       for k, script in dict(bengali="Bengali", tamil="Tamil", telugu="Telugu", kannada="Kannada", malayalam="Malayalam",
+                             marathi="Devanagari", gujarati="Gujarati", punjabi="Gurmukhi", odia="Odia").items()},
 }
 
 
@@ -74,16 +80,21 @@ def opponent_messages(d, turns):
     return msgs
 
 
-STAT = re.compile(r"[\d०-९][\d०-९.,]*\s*(?:%|per\s?cent|प्रतिशत|फ़ीसदी|फ़ीसदी|फीसदी)", re.I)
+# "80%" and "80 percent" in every language of LANGS; \d matches the digits of all their scripts.
+# Bengali, Kannada and Odia can also put the word first.
+_AFTER = "%|per\\s?cent|प्रतिशत|फ़ीसदी|फीसदी|टक्के|टक्क्या|শতাংশ|சதவீத|சதவிகித|விழுக்காடு|శాతం|ಪ್ರತಿಶತ|ശതമാന|ટકા|ਪ੍ਰਤੀਸ਼ਤ|ਫ਼ੀਸਦੀ|ਫੀਸਦੀ|ପ୍ରତିଶତ"
+_BEFORE = "শতকরা|ಶೇಕಡಾ|ಶೇಕಡ|ಶೇ|ଶତକଡ଼ା"
+STAT = re.compile(unicodedata.normalize("NFC", rf"(?:{_BEFORE})\.?\s*\d[\d.,]*|\d[\d.,]*\s*(?:{_AFTER})"), re.I)
 
 
 def invented_stats(reply, turns):
     """Percentages in the reply that nobody in the debate has said. The prompt forbids them; the model still slips."""
-    said = " ".join(t["text"] for t in turns)
-    return [x for x in STAT.findall(reply) if x not in said]
+    said = unicodedata.normalize("NFC", " ".join(t["text"] for t in turns))
+    return [x for x in STAT.findall(unicodedata.normalize("NFC", reply)) if x not in said]
 
 
 def drop_stats(reply, turns):
+    reply = re.sub(r"ಶೇ\.\s*(?=\d)", "ಶೇಕಡಾ ", reply)          # an abbreviation, not the end of a sentence
     parts = re.findall(r"[^।?!.]+(?:\.(?=\d)[^।?!.]+)*[।?!.]*", reply)
     return "".join(p for p in parts if not invented_stats(p, turns)).strip()
 

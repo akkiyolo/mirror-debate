@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Go from './Go'
-import { post, savedVoice, setTurnSeconds, type Debate } from './api'
+import { LANGUAGES, post, savedVoice, setTurnSeconds, type Debate } from './api'
 
 const TOPICS = [
   'क्या स्कूल यूनिफॉर्म ज़रूरी है?',
@@ -50,7 +50,7 @@ export default function Pick({ go }: { go: (h: string) => void }) {
         <div className="motions">
           {TOPICS.map((t) => <button key={t} className="topic" aria-pressed={!own.trim() && topic === t} onClick={() => { setTopic(t); setOwn('') }}>{t}</button>)}
         </div>
-        <input className="ownline" aria-label="Your own topic" value={own} maxLength={200} onChange={(e) => setOwn(e.target.value)} placeholder="Or type your own, in Hindi, English or Hinglish" />
+        <input className="ownline" aria-label="Your own topic" value={own} maxLength={200} onChange={(e) => setOwn(e.target.value)} placeholder="Or type your own, in any language below" />
       </section>
       <section className="duel" role="group" aria-label="Your side">
         {(['for', 'against'] as const).map((x) => (
@@ -58,7 +58,7 @@ export default function Pick({ go }: { go: (h: string) => void }) {
         ))}
       </section>
       <section className="band rules" style={{ background: 'var(--cream)', color: 'var(--ink)' }}>
-        <div><div className="k">Language</div>{seg<string>(language, setLanguage, [['hindi', 'Hindi'], ['english', 'English'], ['hinglish', 'Hinglish']], 'Language')}</div>
+        <div className="langs"><div className="k">Language</div>{seg<string>(language, setLanguage, LANGUAGES, 'Language')}</div>
         <div><div className="k">Rounds</div>{seg<number>(rounds, setRounds, [[3, '3'], [5, '5'], [7, '7']], 'Rounds')}</div>
         <div><div className="k">Opponent</div>{seg<string>(difficulty, setDifficulty, [['friendly', 'Friendly'], ['sharp', 'Sharp'], ['ruthless', 'Ruthless']], 'Difficulty')}</div>
         <div><div className="k">Each turn</div>{seg<number>(secs, setSecs, [[30, '30 s'], [60, '60 s']], 'Time per turn')}</div>

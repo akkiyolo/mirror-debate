@@ -179,7 +179,7 @@ def ask_json(did, sid, msgs, parse, **kw):
     for again in (False, True):
         if again: kw["judge"] = False
         try:
-            return parse(ask(did, sid, msgs, **kw))
+            return parse(ask(did, sid, msgs, as_json=True, **kw))
         except (ValueError, TypeError, KeyError):
             continue
     raise HTTPException(502, "Sarvam's answer could not be read. Try again.")
@@ -234,7 +234,7 @@ def create_voice(file: UploadFile = File(...), consent: bool = Form(False), lang
                  name: str = Form("my voice"), debate_id: str = Form(""), sid: str = Depends(session)):
     """Clone a voice. With debate_id, the sample is the start of the user's first turn and the voice joins that debate."""
     if not consent: raise HTTPException(400, "Please confirm this is your own voice and you agree to it being cloned.")
-    if language not in D.LANGS: raise HTTPException(400, "language must be hinglish, hindi or english")
+    if language not in D.LANGS: raise HTTPException(400, "language must be one of: " + ", ".join(D.LANGS))
     data = file.file.read(2 * 1024 * 1024 + 1)          # one byte past the limit is enough to refuse
     try:
         info = check_voice(data)

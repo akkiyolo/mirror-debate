@@ -2,7 +2,8 @@
 
 **Practise debating against yourself.** Just start talking: it learns your voice
 during your first point. An AI takes the other side of any
-motion and argues back **in your own cloned voice**, in Hindi, English or Hinglish. Then a coach shows you
+motion and argues back **in your own cloned voice**, in Hindi, Hinglish, English,
+Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi or Odia. Then a coach shows you
 your weak lines, lets you *hear yourself* say them better, and scores you when you say them again.
 
 Built for the Sarvam Year-End Hackathon. Track: **Learn a New Skill**.
@@ -20,7 +21,7 @@ Built for the Sarvam Year-End Hackathon. Track: **Learn a New Skill**.
 
 | Step | Sarvam product |
 |---|---|
-| Your speech to text (code-mixed Hinglish) | Saaras `saaras:v4` |
+| Your speech to text (12 language choices, with code-mixed Hinglish) | Saaras `saaras:v4` |
 | The opponent, the rewritten lines, the drill score | `sarvam-105b-conversations` |
 | The scorecard | `sarvam-105b` (slower; its scores repeated between runs when we compared the two) |
 | Your voice | Voice cloning, `/voices/create` and `/voices/clone` |

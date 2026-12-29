@@ -219,6 +219,35 @@ def test_invented_percentages_are_never_spoken(client):
     assert D.invented_stats("Your 40% is wrong.", [dict(text="40% agree")]) == []
 
 
+def test_every_language_has_a_code_a_script_and_a_percent_filter(client):
+    c, mock, _ = client
+    assert set(D.LANGS) == set(D.SCRIPT) and len(D.LANGS) == 12 and D.LANGS["odia"] == "od-IN"
+    vid, codes, speak = voice(c).json()["id"], [], mock.speak
+    mock.speak = lambda v, text, code: codes.append(code) or speak(v, text, code)
+    for lang in D.LANGS:
+        d = c.post("/api/debates", json=dict(voice_id=vid, topic="school uniform", language=lang)).json()
+        assert c.post(f"/api/debates/{d['id']}/text-turn", json=dict(text="my point")).json()["round"] == 1
+    assert codes == list(D.LANGS.values())
+    assert c.post("/api/debates", json=dict(voice_id=vid, topic="school uniform", language="klingon")).status_code == 400
+    for stat in ("৮০ শতাংশ", "শতকরা 80", "80 சதவீதம்", "80 శాతం", "ಶೇ. 80", "ಶೇಕಡಾ 80", "80 ശതമാനം", "80 टक्के", "80 ટકા",
+                 "80 ਫ਼ੀਸਦੀ", "80 ਪ੍ਰਤੀਸ਼ਤ", "୮୦ ପ୍ରତିଶତ", "80 फ़ीसदी"):
+        assert D.drop_stats(f"First. So {stat} agree. Last.", []) == "First. Last.", stat
+
+
+def test_json_is_asked_for_only_where_it_is_read(client, monkeypatch):
+    from mirror.sarvam import Sarvam
+    monkeypatch.setenv("SARVAM_API_KEY", "test")
+    s, sent = Sarvam(), []
+    s._req = lambda *a, **k: sent.append(k["json"]) or {"choices": [{"message": {"content": "{}"}}]}
+    s.chat([], as_json=True); s.chat([])
+    assert sent[0]["response_format"] == {"type": "json_object"} and "response_format" not in sent[1]
+    c, mock, _ = client; seen, chat = [], mock.chat
+    mock.chat = lambda *a, **k: seen.append(k.get("as_json", False)) or chat(*a, **k)
+    url = f"/api/debates/{debate(c)['id']}"
+    c.post(url + "/text-turn", json=dict(text="my point")); assert seen == [True, False]          # stances, then the reply
+    c.post(url + "/coach"); assert seen[2]
+
+
 def test_voice_learned_from_the_first_turn(client):
     c, mock, _ = client
     d = c.post("/api/debates", json=dict(topic="school uniform")).json(); url = f"/api/debates/{d['id']}"

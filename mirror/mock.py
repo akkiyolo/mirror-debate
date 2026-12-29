@@ -36,7 +36,7 @@ class MockSarvam:
     def transcribe(self, wav, language, mode="transcribe"):
         self.calls.append("stt"); return "MOCK: यह mock transcript है, असली नहीं।"
 
-    def chat(self, messages, max_tokens=600, temperature=0.7, judge=False):
+    def chat(self, messages, max_tokens=600, temperature=0.7, judge=False, as_json=False):
         self.calls.append("chat")
         if "said it again" in messages[0]["content"]:
             return json.dumps(dict(before=4, after=6, feedback="MOCK feedback."))
